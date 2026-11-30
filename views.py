@@ -14,16 +14,16 @@ import i18n
 from i18n import t
 
 # Colours shared with main.py (blue and white theme)
-PRIMARY = "#1565C0"
-PRIMARY_LIGHT = "#E3F2FD"
-PRIMARY_DARK = "#0D47A1"
-TEXT = "#1F2A37"
-MUTED = "#6B7280"
-BORDER = "#D6E2F0"
+PRIMARY = "#2563EB"
+PRIMARY_LIGHT = "#DBEAFE"
+PRIMARY_DARK = "#1E40AF"
+TEXT = "#0F172A"
+MUTED = "#64748B"
+BORDER = "#E2E8F0"
 CARD = "#FFFFFF"
-SUCCESS = "#2E7D32"
-WARNING = "#EF6C00"
-DANGER = "#C62828"
+SUCCESS = "#16A34A"
+WARNING = "#D97706"
+DANGER = "#DC2626"
 FONT = "Segoe UI"
 
 # Calendar weeks start on Sunday

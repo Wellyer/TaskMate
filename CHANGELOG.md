@@ -13,7 +13,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Statistics tab with an overall progress bar, bars per subject, and completions per week (last 8 weeks).
 - Export of all tasks to CSV, Excel (.xlsx) and PDF from the Tools menu. The PDF uses a Latin font, so Arabic text is shown as "?" in PDF; use CSV or Excel for Arabic.
 - Backup and restore from inside the app (Tools menu). Backups are ZIP files in the `backups` folder. Restoring first saves a copy of the current data.
-- Tabs for Tasks, Calendar and Statistics, with a small visual refresh.
+- Redesigned interface: dark header, statistic cards with colour edges, tabs for Tasks, Calendar and Statistics, zebra-striped task list, softer buttons and a clearer reminder banner.
 - Completion dates are stored with each task (`completed_on`) so progress can be charted.
 - Unit tests for reminders, calendar lookups, statistics, exports and backups.
 

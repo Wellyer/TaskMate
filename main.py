@@ -32,25 +32,34 @@ from views import CalendarView, StatisticsView
 WINDOW_SIZE = "1120x720"
 MIN_WINDOW_SIZE = (940, 600)
 
-# Blue and white colour scheme
+# Modern colour scheme: slate neutrals with a blue accent
 COLORS = {
-    "primary": "#1565C0",
-    "primary_dark": "#0D47A1",
-    "primary_light": "#E3F2FD",
-    "background": "#F4F7FB",
+    "primary": "#2563EB",
+    "primary_hover": "#1D4ED8",
+    "primary_dark": "#1E40AF",
+    "primary_light": "#DBEAFE",
+    "selection": "#DBEAFE",
+    "background": "#F1F5F9",
     "card": "#FFFFFF",
-    "text": "#1F2A37",
-    "muted": "#6B7280",
-    "border": "#D6E2F0",
-    "warning": "#EF6C00",
-    "danger": "#C62828",
-    "success": "#2E7D32",
-    "disabled": "#90CAF9",
+    "surface_alt": "#F8FAFC",
+    "text": "#0F172A",
+    "muted": "#64748B",
+    "border": "#E2E8F0",
+    "border_strong": "#CBD5E1",
+    "header": "#0F1B3D",
+    "header_pill": "#1E2B52",
+    "header_text": "#CBD5E1",
+    "header_sub": "#94A3B8",
+    "warning": "#D97706",
+    "danger": "#DC2626",
+    "danger_soft": "#FEE2E2",
+    "success": "#16A34A",
+    "disabled": "#93C5FD",
 }
 FONT_FAMILY = "Segoe UI"  # Standard Windows font (supports Arabic); Tk falls back elsewhere
 
 FILTER_ALL = "All"  # internal value meaning "no filter"
-BANNER_COLOURS = {"background": "#FFF3E0", "text": "#E65100"}
+BANNER_COLOURS = {"background": "#FEF3C7", "accent": "#D97706", "text": "#92400E"}
 REFRESH_INTERVAL_MS = 60_000  # re-check overdue tasks every minute (the day can change while open)
 TABLE_COLUMNS = ("title", "subject", "due", "priority", "status")
 ARROW_UP = "▲"
@@ -282,50 +291,87 @@ class TaskMateApp:
 
     # ----- Styling -------------------------------------------------------
     def _configure_styles(self):
-        """Set up the colours and fonts used by the ttk widgets."""
+        """Set up the colours, fonts and widget styles used by the ttk widgets."""
+        C = COLORS
         style = ttk.Style(self.root)
         style.theme_use("clam")  # 'clam' theme allows custom colours on all systems
 
-        style.configure(".", font=(FONT_FAMILY, 10))
-        style.configure("TFrame", background=COLORS["background"])
-        style.configure("Card.TFrame", background=COLORS["card"])
-        style.configure("TLabel", background=COLORS["background"], foreground=COLORS["text"])
-        style.configure("Field.TLabel", background=COLORS["card"], foreground=COLORS["text"],
+        style.configure(".", font=(FONT_FAMILY, 10), background=C["background"], foreground=C["text"])
+        style.configure("TFrame", background=C["background"])
+        style.configure("Card.TFrame", background=C["card"])
+        style.configure("TLabel", background=C["background"], foreground=C["text"])
+        style.configure("Card.TLabel", background=C["card"], foreground=C["text"])
+        style.configure("Field.TLabel", background=C["card"], foreground=C["text"],
                         font=(FONT_FAMILY, 10, "bold"))
-        style.configure("Hint.TLabel", background=COLORS["card"], foreground=COLORS["muted"],
+        style.configure("Hint.TLabel", background=C["card"], foreground=C["muted"],
                         font=(FONT_FAMILY, 8))
-        style.configure("DialogTitle.TLabel", background=COLORS["card"],
-                        foreground=COLORS["primary_dark"], font=(FONT_FAMILY, 15, "bold"))
-        style.configure("Muted.TLabel", background=COLORS["background"],
-                        foreground=COLORS["muted"], font=(FONT_FAMILY, 9))
+        style.configure("DialogTitle.TLabel", background=C["card"], foreground=C["text"],
+                        font=(FONT_FAMILY, 16, "bold"))
+        style.configure("Muted.TLabel", background=C["background"], foreground=C["muted"],
+                        font=(FONT_FAMILY, 9))
+        style.configure("Heading.TLabel", background=C["background"], foreground=C["text"],
+                        font=(FONT_FAMILY, 13, "bold"))
 
-        style.configure("TButton", padding=(12, 6), background=COLORS["card"],
-                        foreground=COLORS["text"], bordercolor=COLORS["border"])
-        style.map("TButton", background=[("active", COLORS["primary_light"])])
-
-        style.configure("Accent.TButton", background=COLORS["primary"], foreground="white",
-                        font=(FONT_FAMILY, 10, "bold"), padding=(14, 7), borderwidth=0)
+        # Buttons: flat and light by default, with clear hover and press feedback
+        style.configure("TButton", padding=(14, 7), background=C["card"], foreground=C["text"],
+                        bordercolor=C["border_strong"], lightcolor=C["card"],
+                        darkcolor=C["border_strong"], focusthickness=0, relief="flat")
+        style.map("TButton",
+                  background=[("pressed", C["border"]), ("active", C["surface_alt"])],
+                  bordercolor=[("active", C["primary"])])
+        style.configure("Accent.TButton", background=C["primary"], foreground="white",
+                        font=(FONT_FAMILY, 10, "bold"), padding=(18, 8), borderwidth=0,
+                        lightcolor=C["primary"], darkcolor=C["primary"], bordercolor=C["primary"])
         style.map("Accent.TButton",
-                  background=[("active", COLORS["primary_dark"]), ("disabled", COLORS["disabled"])],
+                  background=[("pressed", C["primary_dark"]), ("active", C["primary_hover"]),
+                              ("disabled", C["disabled"])],
                   foreground=[("disabled", "white")])
+        style.configure("Danger.TButton", background=C["card"], foreground=C["danger"],
+                        font=(FONT_FAMILY, 10, "bold"), padding=(18, 8),
+                        bordercolor=C["danger_soft"], lightcolor=C["card"],
+                        darkcolor=C["danger_soft"])
+        style.map("Danger.TButton",
+                  background=[("pressed", C["danger_soft"]), ("active", C["danger_soft"]),
+                              ("disabled", C["card"])],
+                  foreground=[("disabled", C["border_strong"])])
 
-        style.configure("Danger.TButton", background=COLORS["danger"], foreground="white",
-                        font=(FONT_FAMILY, 10, "bold"), padding=(14, 7), borderwidth=0)
-        style.map("Danger.TButton", background=[("active", "#9A1F1F"), ("disabled", "#EF9A9A")])
+        # Inputs
+        style.configure("TEntry", padding=(8, 6), fieldbackground=C["card"],
+                        bordercolor=C["border_strong"], lightcolor=C["border_strong"],
+                        darkcolor=C["border_strong"])
+        style.map("TEntry", bordercolor=[("focus", C["primary"])],
+                  lightcolor=[("focus", C["primary"])], darkcolor=[("focus", C["primary"])])
+        style.configure("TCombobox", padding=(8, 5), fieldbackground=C["card"],
+                        background=C["card"], bordercolor=C["border_strong"],
+                        arrowcolor=C["muted"], lightcolor=C["border_strong"],
+                        darkcolor=C["border_strong"])
+        style.map("TCombobox", bordercolor=[("focus", C["primary"])],
+                  fieldbackground=[("readonly", C["card"])])
 
-        style.configure("TEntry", padding=6, fieldbackground="white", bordercolor=COLORS["border"])
-        style.configure("TCombobox", padding=5, fieldbackground="white",
-                        bordercolor=COLORS["border"])
+        # Tabs: the selected tab looks attached to the page
+        style.configure("TNotebook", background=C["background"], borderwidth=0,
+                        tabmargins=(0, 0, 0, 0))
+        style.configure("TNotebook.Tab", padding=(22, 9), background=C["background"],
+                        foreground=C["muted"], font=(FONT_FAMILY, 10, "bold"), borderwidth=0)
+        style.map("TNotebook.Tab",
+                  background=[("selected", C["card"]), ("active", C["surface_alt"])],
+                  foreground=[("selected", C["primary"]), ("active", C["text"])])
 
-        style.configure("Treeview", background="white", fieldbackground="white",
-                        foreground=COLORS["text"], rowheight=30, bordercolor=COLORS["border"],
-                        font=(FONT_FAMILY, 10))
-        style.configure("Treeview.Heading", background=COLORS["primary_light"],
-                        foreground=COLORS["primary_dark"], font=(FONT_FAMILY, 10, "bold"),
-                        padding=(8, 6), relief="flat")
-        style.map("Treeview", background=[("selected", COLORS["primary"])],
-                  foreground=[("selected", "white")])
-        style.map("Treeview.Heading", background=[("active", COLORS["border"])])
+        # Table: roomy rows, soft header, soft selection
+        style.configure("Treeview", background=C["card"], fieldbackground=C["card"],
+                        foreground=C["text"], rowheight=40, bordercolor=C["card"],
+                        lightcolor=C["card"], darkcolor=C["card"], font=(FONT_FAMILY, 10))
+        style.configure("Treeview.Heading", background=C["surface_alt"], foreground=C["muted"],
+                        font=(FONT_FAMILY, 9, "bold"), padding=(10, 9), relief="flat",
+                        borderwidth=0)
+        style.map("Treeview", background=[("selected", C["selection"])],
+                  foreground=[("selected", C["primary_dark"])])
+        style.map("Treeview.Heading", background=[("active", C["border"])])
+
+        style.configure("Vertical.TScrollbar", background=C["border"],
+                        troughcolor=C["card"], bordercolor=C["card"], arrowcolor=C["muted"])
+
+        style.configure("TSeparator", background=C["border"])
 
     # ----- Layout --------------------------------------------------------
     def build_ui(self):
@@ -381,34 +427,38 @@ class TaskMateApp:
         self.notebook.bind("<<NotebookTabChanged>>", lambda event: self._update_calendar_and_stats())
 
     def _build_reminder_banner(self):
-        """A coloured strip that lists how many tasks are due soon or overdue.
+        """A soft amber strip that lists how many tasks are due soon or overdue.
 
         It is shown only when there is something to remind about.
         """
-        self.banner = tk.Frame(self.root, bg=BANNER_COLOURS["background"], padx=16, pady=8)
+        self.banner = tk.Frame(self.root, bg=BANNER_COLOURS["background"], padx=16, pady=10)
+        # Coloured edge on the reading-start side
+        tk.Frame(self.banner, bg=BANNER_COLOURS["accent"], width=4).pack(side=start_side(), fill="y")
         self.banner_text = tk.Label(self.banner, bg=BANNER_COLOURS["background"],
                                     fg=BANNER_COLOURS["text"], font=(FONT_FAMILY, 10, "bold"))
-        self.banner_text.pack(side=start_side())
+        self.banner_text.pack(side=start_side(), padx=(12, 0))
         ttk.Button(self.banner, text=t("reminder_hide"),
                    command=self._dismiss_reminders).pack(side=end_side(), padx=(8, 0))
         ttk.Button(self.banner, text=t("reminder_show"),
                    command=lambda: self.notebook.select(self.tasks_tab)).pack(side=end_side())
 
     def _build_header(self):
-        header = tk.Frame(self.root, bg=COLORS["primary"], padx=24, pady=14)
+        """Dark top bar with the app name, today's date and the language choice."""
+        header = tk.Frame(self.root, bg=COLORS["header"], padx=28, pady=16)
         header.pack(fill="x")
 
-        brand = tk.Frame(header, bg=COLORS["primary"])
+        brand = tk.Frame(header, bg=COLORS["header"])
         brand.pack(side=start_side())
-        tk.Label(brand, text=t("app_name"), bg=COLORS["primary"], fg="white",
-                 font=(FONT_FAMILY, 20, "bold")).pack(side=start_side())
-        tk.Label(brand, text=f"  |  {t('app_subtitle')}", bg=COLORS["primary"], fg="#BBDEFB",
-                 font=(FONT_FAMILY, 11)).pack(side=start_side(), pady=(6, 0))
+        tk.Label(brand, text=t("app_name"), bg=COLORS["header"], fg="white",
+                 font=(FONT_FAMILY, 18, "bold")).pack(anchor=text_anchor())
+        tk.Label(brand, text=t("app_subtitle"), bg=COLORS["header"], fg=COLORS["header_sub"],
+                 font=(FONT_FAMILY, 9)).pack(anchor=text_anchor())
 
-        right = tk.Frame(header, bg=COLORS["primary"])
+        right = tk.Frame(header, bg=COLORS["header"])
         right.pack(side=end_side())
-        tk.Label(right, text=date.today().isoformat(), bg=COLORS["primary"],
-                 fg="#BBDEFB", font=(FONT_FAMILY, 10)).pack(side=end_side(), pady=(6, 0), padx=(18, 0))
+        tk.Label(right, text=date.today().isoformat(), bg=COLORS["header_pill"],
+                 fg=COLORS["header_text"], font=(FONT_FAMILY, 9), padx=12, pady=5).pack(
+            side=end_side(), padx=(16, 0))
 
         # Language choice: names are always shown in their own language
         codes = list(LANGUAGES)
@@ -419,9 +469,12 @@ class TaskMateApp:
         self.language_box.bind("<<ComboboxSelected>>",
                                lambda event: self.change_language(codes[self.language_box.current()]))
 
+        # A thin accent line under the header
+        tk.Frame(self.root, bg=COLORS["primary"], height=3).pack(fill="x")
+
     def _build_dashboard(self):
-        """Create the four statistic cards: Total, Pending, Completed, Overdue."""
-        dashboard = ttk.Frame(self.root, padding=(20, 16, 20, 4))
+        """Four statistic cards: Total, Pending, Completed, Overdue. Each has a coloured top edge."""
+        dashboard = ttk.Frame(self.root, padding=(20, 18, 20, 6))
         dashboard.pack(fill="x")
         self.stat_labels = {}
         cards = [
@@ -432,26 +485,29 @@ class TaskMateApp:
         ]
         for column_index, (key, caption_key, colour) in enumerate(cards):
             card = tk.Frame(dashboard, bg=COLORS["card"], highlightthickness=1,
-                            highlightbackground=COLORS["border"], padx=18, pady=12)
+                            highlightbackground=COLORS["border"])
             card.grid(row=0, column=column_index, sticky="nsew",
-                      padx=(0 if column_index == 0 else 12, 0))
+                      padx=(0 if column_index == 0 else 14, 0))
             dashboard.columnconfigure(column_index, weight=1, uniform="cards")
-            tk.Label(card, text=t(caption_key), bg=COLORS["card"], fg=COLORS["muted"],
+            tk.Frame(card, bg=colour, height=4).pack(fill="x")
+            body = tk.Frame(card, bg=COLORS["card"], padx=18, pady=12)
+            body.pack(fill="both", expand=True)
+            tk.Label(body, text=t(caption_key), bg=COLORS["card"], fg=COLORS["muted"],
                      font=(FONT_FAMILY, 9, "bold")).pack(anchor=text_anchor())
-            value_label = tk.Label(card, text="0", bg=COLORS["card"], fg=colour,
+            value_label = tk.Label(body, text="0", bg=COLORS["card"], fg=COLORS["text"],
                                    font=(FONT_FAMILY, 24, "bold"))
             value_label.pack(anchor=text_anchor())
             self.stat_labels[key] = value_label
 
     def _build_toolbar(self):
-        """Search box plus filter and sort controls."""
+        """Search box plus filter and sort controls, on a white card."""
         toolbar = tk.Frame(self.tasks_tab, bg=COLORS["card"], highlightthickness=1,
-                           highlightbackground=COLORS["border"], padx=14, pady=10)
-        toolbar.pack(fill="x", padx=20, pady=(10, 8))
+                           highlightbackground=COLORS["border"], padx=16, pady=12)
+        toolbar.pack(fill="x", padx=4, pady=(12, 8))
 
         def label(text, padx=(0, 0)):
-            tk.Label(toolbar, text=text, bg=COLORS["card"], fg=COLORS["text"],
-                     font=(FONT_FAMILY, 10, "bold")).pack(side=start_side(), padx=padx)
+            tk.Label(toolbar, text=text, bg=COLORS["card"], fg=COLORS["muted"],
+                     font=(FONT_FAMILY, 9, "bold")).pack(side=start_side(), padx=padx)
 
         label(t("search"))
         search_entry = ttk.Entry(toolbar, textvariable=self.search_var, width=28,
@@ -481,8 +537,11 @@ class TaskMateApp:
         self._update_sort_button_text()
 
     def _build_task_table(self):
-        table_frame = ttk.Frame(self.tasks_tab)
-        table_frame.pack(fill="both", expand=True, padx=20, pady=(0, 6))
+        table_card = tk.Frame(self.tasks_tab, bg=COLORS["card"], highlightthickness=1,
+                              highlightbackground=COLORS["border"])
+        table_card.pack(fill="both", expand=True, padx=4, pady=(0, 8))
+        table_frame = ttk.Frame(table_card, style="Card.TFrame")
+        table_frame.pack(fill="both", expand=True, padx=1, pady=1)
 
         # In Arabic the columns run right to left
         columns = self._column_order()
@@ -496,7 +555,8 @@ class TaskMateApp:
             self.tree.column(column, width=widths[column], anchor=text_anchor(),
                              stretch=column == "title")
 
-        # Colour tags: overdue tasks in red, completed tasks in grey
+        # Row tags: zebra stripes, overdue tasks in red, completed tasks in grey
+        self.tree.tag_configure("stripe", background=COLORS["surface_alt"])
         self.tree.tag_configure("overdue", foreground=COLORS["danger"])
         self.tree.tag_configure("completed", foreground=COLORS["muted"])
 
@@ -515,7 +575,7 @@ class TaskMateApp:
 
     def _build_action_bar(self):
         action_bar = ttk.Frame(self.tasks_tab)
-        action_bar.pack(fill="x", padx=20, pady=(4, 8))
+        action_bar.pack(fill="x", padx=4, pady=(4, 10))
 
         ttk.Button(action_bar, text=t("add_task"), style="Accent.TButton",
                    command=self.add_task).pack(side=start_side())
@@ -527,12 +587,18 @@ class TaskMateApp:
         ttk.Button(action_bar, text=t("delete_task"), style="Danger.TButton",
                    command=self.delete_task).pack(side=start_side(), padx=(10, 0))
 
-        ttk.Label(action_bar, text=t("autosave_note"), style="Muted.TLabel").pack(side=end_side())
+        # Autosave indicator: a green dot followed by the note
+        note = ttk.Frame(action_bar)
+        note.pack(side=end_side())
+        tk.Label(note, text="●", bg=COLORS["background"], fg=COLORS["success"],
+                 font=(FONT_FAMILY, 9)).pack(side=start_side())
+        ttk.Label(note, text=t("autosave_note"), style="Muted.TLabel").pack(side=start_side(), padx=(6, 0))
 
     def _build_status_bar(self):
+        ttk.Separator(self.root, orient="horizontal").pack(fill="x", side="bottom")
         self.status_var = tk.StringVar()
         status_bar = ttk.Label(self.root, textvariable=self.status_var, style="Muted.TLabel",
-                               padding=(20, 0, 20, 10), anchor=text_anchor(),
+                               padding=(20, 8, 20, 8), anchor=text_anchor(),
                                justify=text_justify())
         status_bar.pack(fill="x", side="bottom")
 
@@ -586,8 +652,8 @@ class TaskMateApp:
             search_text=self.search_var.get(),
             sort_ascending=self.sort_ascending,
         )
-        for task in visible_tasks:
-            tags = []
+        for index, task in enumerate(visible_tasks):
+            tags = ["stripe"] if index % 2 else []  # zebra stripes (listed first, so other tags win)
             if task.is_overdue(today):
                 tags.append("overdue")
             elif task.is_completed():
