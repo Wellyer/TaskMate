@@ -223,6 +223,14 @@ class BackupTests(unittest.TestCase):
         with self.assertRaises(BackupError):
             backup.restore_backup(empty, self.tasks_path, self.settings_path)
 
+    def test_read_backup_task_count_does_not_change_data(self):
+        path = backup.create_backup(self.tasks_path, self.settings_path, folder=self.backups)
+        before = open(self.tasks_path, encoding="utf-8").read()
+        self.assertEqual(backup.read_backup_task_count(path), 2)
+        self.assertEqual(open(self.tasks_path, encoding="utf-8").read(), before)
+        with self.assertRaises(BackupError):
+            backup.read_backup_task_count(os.path.join(self.folder, "missing.zip"))
+
     def test_restore_skips_invalid_entries_and_reports_count(self):
         content = ('{"version": 1, "tasks": [{"id": 1, "title": "Good", "due_date": "2026-11-20"},'
                    ' {"id": 2, "title": "", "due_date": "2026-11-20"}]}')

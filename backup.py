@@ -107,6 +107,25 @@ def list_backups(folder=None):
     return [os.path.join(folder, name) for name in sorted(names, reverse=True)]
 
 
+def read_backup_task_count(backup_path):
+    """Return how many valid tasks a backup holds, without changing any data.
+
+    Used to show the user what a restore will do before it happens.
+    Raises BackupError if the file is not a usable TaskMate backup.
+    """
+    try:
+        with zipfile.ZipFile(backup_path) as archive:
+            if TASKS_MEMBER not in archive.namelist():
+                raise BackupError("backup_missing_tasks")
+            tasks_text = archive.read(TASKS_MEMBER).decode("utf-8")
+    except (zipfile.BadZipFile, OSError, KeyError, UnicodeDecodeError):
+        raise BackupError("backup_bad_file")
+    tasks, problem = parse_tasks_text(tasks_text)
+    if problem and problem[0] in ("warn_invalid_json", "warn_bad_structure"):
+        raise BackupError("backup_bad_data")
+    return len(tasks)
+
+
 def restore_backup(backup_path, tasks_path=None, settings_path=None, folder=None):
     """Replace the current tasks with the tasks in a backup.
 

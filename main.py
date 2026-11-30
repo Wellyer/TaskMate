@@ -14,6 +14,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import backup
 import exporter
+import os
 import i18n
 import storage
 from backup import BackupError
@@ -677,6 +678,11 @@ class TaskMateApp:
             return
         extension, type_name = {"csv": (".csv", "CSV"), "xlsx": (".xlsx", "Excel"),
                                 "pdf": (".pdf", "PDF")}[file_format]
+        if file_format == "pdf":
+            # Warn before saving, so the user can choose CSV or Excel for Arabic text
+            if not messagebox.askokcancel(t("title_export"), t("msg_export_pdf_note"),
+                                          parent=self.root):
+                return
         path = filedialog.asksaveasfilename(
             parent=self.root, title=t("dlg_save_as"), defaultextension=extension,
             initialfile=f"taskmate-{date.today().isoformat()}{extension}",
@@ -701,8 +707,6 @@ class TaskMateApp:
                                  parent=self.root)
             return
         message = t("msg_export_done", path=path)
-        if file_format == "pdf":
-            message += "\n\n" + t("msg_export_pdf_note")
         messagebox.showinfo(t("title_export_done"), message, parent=self.root)
 
     def create_backup_now(self):
@@ -726,7 +730,16 @@ class TaskMateApp:
             filetypes=[("TaskMate backup", "*.zip"), ("All files", "*.*")])
         if not path:
             return
-        if not messagebox.askyesno(t("title_restore"), t("msg_restore_confirm"), parent=self.root):
+        # Show exactly what will happen before replacing anything
+        try:
+            backup_count = backup.read_backup_task_count(path)
+        except BackupError as error:
+            messagebox.showerror(t("title_restore"), error_text(error), parent=self.root)
+            return
+        details = t("msg_restore_detail", current=len(self.manager.tasks), backup=backup_count,
+                    file=os.path.basename(path))
+        question = t("msg_restore_confirm") + "\n\n" + details
+        if not messagebox.askyesno(t("title_restore"), question, parent=self.root):
             return
         try:
             restored, skipped = backup.restore_backup(path, self.data_path,
