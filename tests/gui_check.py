@@ -26,6 +26,7 @@ sys.path.insert(0, PROJECT_FOLDER)
 
 import backup  # noqa: E402
 import exporter  # noqa: E402
+import i18n  # noqa: E402
 import main  # noqa: E402
 import storage  # noqa: E402
 from task_manager import TaskManager  # noqa: E402
@@ -59,25 +60,26 @@ def check_exports(temp_dir, manager):
     print("export files written (CSV, Excel, PDF)")
 
 
-def screenshot(root, name):
-    """Save a PNG of the window when TASKMATE_SCREENSHOT_DIR is set (Windows only).
+SHOT_FOLDER = os.environ.get("TASKMATE_SCREENSHOT_DIR")
 
-    Used by CI so the window can be looked at after the run. Failures are
-    reported but never fail the check.
+
+def screenshot(widget, name):
+    """Save a PNG of a window when TASKMATE_SCREENSHOT_DIR is set (Windows CI only).
+
+    Failures are printed but never fail the check; the screenshot is only for review.
     """
-    folder = os.environ.get("TASKMATE_SCREENSHOT_DIR")
-    if not folder:
+    if not SHOT_FOLDER:
         return
     try:
-        os.makedirs(folder, exist_ok=True)
-        root.lift()
-        root.attributes("-topmost", True)
+        os.makedirs(SHOT_FOLDER, exist_ok=True)
+        widget.update_idletasks()
+        widget.lift()
         for _ in range(10):
-            root.update()
+            widget.update()
             time.sleep(0.1)
-        x, y = root.winfo_rootx(), root.winfo_rooty()
-        width, height = root.winfo_width(), root.winfo_height()
-        target = os.path.join(folder, name + ".png")
+        x, y = widget.winfo_rootx(), widget.winfo_rooty()
+        width, height = widget.winfo_width(), widget.winfo_height()
+        target = os.path.join(SHOT_FOLDER, name + ".png")
         script = (
             "Add-Type -AssemblyName System.Drawing; "
             f"$b = New-Object System.Drawing.Bitmap {width}, {height}; "
@@ -85,13 +87,44 @@ def screenshot(root, name):
             f"$g.CopyFromScreen({x}, {y}, 0, 0, $b.Size); "
             f"$b.Save('{target}', [System.Drawing.Imaging.ImageFormat]::Png)"
         )
-        subprocess.run(["powershell", "-NoProfile", "-Command", script],
-                       timeout=60, check=False)
-        root.attributes("-topmost", False)
-        print(f"screenshot saved: {target}" if os.path.exists(target)
-              else f"screenshot not saved: {name}")
+        subprocess.run(["powershell", "-NoProfile", "-Command", script], timeout=60, check=False)
+        print(f"screenshot saved: {name}" if os.path.exists(target) else f"screenshot not saved: {name}")
     except Exception as error:  # the screenshot is only a convenience
         print(f"screenshot failed for {name}: {error}")
+
+
+def open_dropdown(root, box):
+    """Open a combobox list so that it appears in the screenshot."""
+    root.tk.call("ttk::combobox::Post", str(box))
+    root.update()
+
+
+def close_dropdown(root, box):
+    try:
+        root.tk.call("ttk::combobox::Unpost", str(box))
+    except tk.TclError:
+        pass
+    root.update()
+
+
+def check_calendar_navigation(app):
+    """Use the real calendar buttons' commands and check the dates they produce."""
+    calendar_view = app.calendar_view
+    calendar_view.go_to_today()
+    start = calendar_view.shown_month
+    calendar_view._move(1)
+    assert calendar_view.shown_month.month == (start.month % 12) + 1, "next month"
+    calendar_view._move(-1)
+    assert calendar_view.shown_month == start, "previous month returns"
+    calendar_view.set_view("week")
+    week_before = calendar_view.selected_day
+    calendar_view._move(1)
+    assert (calendar_view.selected_day - week_before).days == 7, "next week is seven days later"
+    calendar_view._move(-1)
+    assert calendar_view.selected_day == week_before, "previous week returns"
+    calendar_view.set_view("month")
+    calendar_view.go_to_today()
+    print("calendar navigation checked: months and weeks move correctly")
 
 
 def main_check():
@@ -118,11 +151,53 @@ def main_check():
         app.notebook.select(app.stats_view)
         root.update()
         screenshot(root, "03-statistics-arabic")
+
+        # Add and edit dialogs in Arabic (built without waiting, so the screenshot can be taken)
+        app.notebook.select(app.tasks_tab)
+        root.update()
+        add_dialog = main.TaskDialog(root, i18n.t("dialog_add_title"))
+        screenshot(add_dialog.window, "05-add-dialog-arabic")
+        add_dialog.window.destroy()
+        edit_dialog = main.TaskDialog(root, i18n.t("dialog_edit_title"), task=manager.tasks[0])
+        screenshot(edit_dialog.window, "06-edit-dialog-arabic")
+        edit_dialog.window.destroy()
+        open_dropdown(root, app.status_box)
+        screenshot(root, "09-dropdown-status-arabic")
+        close_dropdown(root, app.status_box)
+
+        # Small and large windows, to check the statistics layout
+        root.geometry("940x600")
+        app.notebook.select(app.stats_view)
+        root.update()
+        screenshot(root, "11-statistics-arabic-small-window")
+        root.geometry("1400x900")
+        root.update()
+        screenshot(root, "12-statistics-arabic-large-window")
+        root.geometry("1120x720")
+
         app.change_language("en")
         root.update()
         screenshot(root, "04-tasks-english")
-        print("window built in English and Arabic; calendar and statistics drawn")
+        app.notebook.select(app.calendar_view)
+        root.update()
+        screenshot(root, "13-calendar-english")
+        app.notebook.select(app.stats_view)
+        root.update()
+        screenshot(root, "14-statistics-english")
+        app.notebook.select(app.tasks_tab)
+        root.update()
+        add_dialog = main.TaskDialog(root, i18n.t("dialog_add_title"))
+        screenshot(add_dialog.window, "07-add-dialog-english")
+        add_dialog.window.destroy()
+        edit_dialog = main.TaskDialog(root, i18n.t("dialog_edit_title"), task=manager.tasks[0])
+        screenshot(edit_dialog.window, "08-edit-dialog-english")
+        edit_dialog.window.destroy()
+        open_dropdown(root, app.priority_box)
+        screenshot(root, "10-dropdown-priority-english")
+        close_dropdown(root, app.priority_box)
+        print("window built in English and Arabic; all tabs, dialogs and dropdowns drawn")
 
+        check_calendar_navigation(app)
         check_exports(temp_dir, manager)
 
         created = backup.create_backup(data_file, settings_file, folder=backup_folder)

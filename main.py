@@ -439,6 +439,8 @@ class TaskMateApp:
             self.notebook.add(tab, text=t(key))
 
         self.notebook.bind("<<NotebookTabChanged>>", lambda event: self._update_calendar_and_stats())
+        # Always start on the Tasks tab (in Arabic it is not the first tab in the notebook)
+        self.notebook.select(self.tasks_tab)
 
     def _build_reminder_banner(self):
         """A soft amber strip that lists how many tasks are due soon or overdue.
