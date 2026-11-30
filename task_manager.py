@@ -7,7 +7,7 @@ summarises tasks. It does NOT use Tkinter, so it can be tested on its own.
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 # Allowed values (used by the GUI drop-down menus and by validation)
 PRIORITIES = ("Low", "Medium", "High")
@@ -48,6 +48,24 @@ def parse_due_date(text):
         return datetime.strptime(cleaned, DATE_FORMAT).date()
     except ValueError:
         raise TaskValidationError("err_due_invalid", value=cleaned)
+
+
+def _clean_optional_date(value):
+    """Return a valid 'YYYY-MM-DD' string, or '' if the value is missing or invalid.
+
+    Used for optional fields, so a bad value is dropped instead of rejecting the task.
+    """
+    try:
+        return date.fromisoformat(str(value)).isoformat()
+    except (TypeError, ValueError):
+        return ""
+
+
+def _completed_on_for(status, previous, today):
+    """Keep the completion date while a task stays completed; set it when it becomes completed."""
+    if status != "Completed":
+        return ""
+    return previous or today.isoformat()
 
 
 def _match_choice(value, choices):
@@ -111,6 +129,7 @@ class Task:
     due_date: str      # stored as 'YYYY-MM-DD'
     priority: str      # 'Low', 'Medium' or 'High'
     status: str        # 'Pending' or 'Completed'
+    completed_on: str = ""  # 'YYYY-MM-DD' when completed (empty for pending or older tasks)
 
     def is_completed(self):
         return self.status == "Completed"
@@ -134,6 +153,7 @@ class Task:
             "due_date": self.due_date,
             "priority": self.priority,
             "status": self.status,
+            "completed_on": self.completed_on,
         }
 
     @classmethod
@@ -149,6 +169,7 @@ class Task:
         except (KeyError, TypeError, ValueError):
             raise TaskValidationError("err_task_id")
 
+        completed_on = _clean_optional_date(data.get("completed_on"))
         cleaned = validate_task_fields(
             title=data.get("title", ""),
             description=data.get("description", ""),
@@ -157,7 +178,7 @@ class Task:
             priority=_match_choice(data.get("priority", "Medium"), PRIORITIES),
             status=_match_choice(data.get("status", "Pending"), STATUSES),
         )
-        return cls(task_id=task_id, **cleaned)
+        return cls(task_id=task_id, completed_on=completed_on, **cleaned)
 
 
 class TaskManager:
@@ -192,7 +213,9 @@ class TaskManager:
                  priority="Medium", status="Pending"):
         """Validate the fields, create a new task and return it."""
         cleaned = validate_task_fields(title, description, subject, due_date, priority, status)
-        new_task = Task(task_id=self._next_id, **cleaned)
+        new_task = Task(task_id=self._next_id,
+                        completed_on=_completed_on_for(cleaned["status"], "", date.today()),
+                        **cleaned)
         self._next_id += 1
         self.tasks.append(new_task)
         return new_task
@@ -215,6 +238,7 @@ class TaskManager:
         cleaned = validate_task_fields(**current)  # raises before anything is changed
         for field_name, value in cleaned.items():
             setattr(task, field_name, value)
+        task.completed_on = _completed_on_for(task.status, task.completed_on, date.today())
         return task
 
     def delete_task(self, task_id):
@@ -223,10 +247,14 @@ class TaskManager:
         self.tasks.remove(task)
         return task
 
-    def complete_task(self, task_id, completed=True):
-        """Mark a task as Completed (or back to Pending when completed=False)."""
+    def complete_task(self, task_id, completed=True, today=None):
+        """Mark a task as Completed (or back to Pending when completed=False).
+
+        The completion date is recorded so the statistics can show progress over time.
+        """
         task = self._require_task(task_id)
         task.status = "Completed" if completed else "Pending"
+        task.completed_on = _completed_on_for(task.status, task.completed_on, today or date.today())
         return task
 
     # ----- Dashboard -----------------------------------------------------
@@ -266,3 +294,58 @@ class TaskManager:
         if not sort_ascending:
             matching.reverse()
         return matching
+
+    # ----- Reminders, calendar and progress --------------------------------
+    def tasks_due_between(self, start, end, include_completed=False):
+        """Tasks whose due date is from start to end (both included), sorted by due date."""
+        matching = [
+            task for task in self.tasks
+            if start <= task.due_date_value() <= end
+            and (include_completed or not task.is_completed())
+        ]
+        return sorted(matching, key=lambda task: (task.due_date_value(), -PRIORITY_RANK[task.priority]))
+
+    def upcoming_reminders(self, today, days_ahead=1):
+        """Pending tasks that are overdue or due within the next days_ahead days."""
+        pending = [task for task in self.tasks if not task.is_completed()]
+        due_soon = [
+            task for task in pending
+            if task.due_date_value() <= today + timedelta(days=days_ahead)
+        ]
+        return sorted(due_soon, key=lambda task: (task.due_date_value(), -PRIORITY_RANK[task.priority]))
+
+    def subject_summary(self):
+        """Count completed and pending tasks for each subject.
+
+        Returns {subject: {"completed": n, "pending": m}}. Tasks without a subject use ''.
+        """
+        summary = {}
+        for task in self.tasks:
+            counts = summary.setdefault(task.subject, {"completed": 0, "pending": 0})
+            counts["completed" if task.is_completed() else "pending"] += 1
+        return summary
+
+    def weekly_completions(self, today, weeks=8):
+        """Number of tasks completed in each of the last weeks (oldest first).
+
+        Weeks start on Sunday, matching the calendar. Returns a list of (week_start, count).
+        """
+        this_week_start = today - timedelta(days=(today.weekday() + 1) % 7)
+        starts = [this_week_start - timedelta(weeks=offset) for offset in range(weeks - 1, -1, -1)]
+        counts = {start: 0 for start in starts}
+        for task in self.tasks:
+            if not task.completed_on:
+                continue
+            completed = date.fromisoformat(task.completed_on)
+            week_start = completed - timedelta(days=(completed.weekday() + 1) % 7)
+            if week_start in counts:
+                counts[week_start] += 1
+        return [(start, counts[start]) for start in starts]
+
+    def completion_percentage(self):
+        """Share of all tasks that are completed, as a whole number from 0 to 100."""
+        if not self.tasks:
+            return 0
+        completed = sum(1 for task in self.tasks if task.is_completed())
+        return round(completed * 100 / len(self.tasks))
+

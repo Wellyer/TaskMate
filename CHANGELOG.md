@@ -7,6 +7,20 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Reminders for due and overdue tasks: a banner on the main window and a pop-up once per day.
+- Calendar tab with a monthly grid (counts per day) and a weekly view. Weeks start on Sunday.
+- Statistics tab with an overall progress bar, bars per subject, and completions per week (last 8 weeks).
+- Export of all tasks to CSV, Excel (.xlsx) and PDF from the Tools menu. The PDF uses a Latin font, so Arabic text is shown as "?" in PDF; use CSV or Excel for Arabic.
+- Backup and restore from inside the app (Tools menu). Backups are ZIP files in the `backups` folder. Restoring first saves a copy of the current data.
+- Tabs for Tasks, Calendar and Statistics, with a small visual refresh.
+- Completion dates are stored with each task (`completed_on`) so progress can be charted.
+- Unit tests for reminders, calendar lookups, statistics, exports and backups.
+
+### Changed
+- `load_tasks` now returns the tasks and a notice (`storage.py`); the window uses that to show data warnings.
+- Language and reminder history are stored in `settings.json` next to the language setting.
+
 ## [1.1.0] - 2026-11-15
 
 ### Added

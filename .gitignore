@@ -19,3 +19,6 @@ tasks-*.tmp
 tasks.corrupt-*.json
 tasks.invalid-backup-*.json
 settings.json
+
+# Backups created by the app (ZIP files with your tasks and settings)
+backups/

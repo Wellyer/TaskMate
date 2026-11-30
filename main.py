@@ -10,10 +10,13 @@ visible text comes from i18n.py (English and Arabic).
 
 import tkinter as tk
 from datetime import date
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
+import backup
+import exporter
 import i18n
 import storage
+from backup import BackupError
 from i18n import LANGUAGES, t
 from task_manager import (
     DATE_FORMAT,
@@ -23,6 +26,7 @@ from task_manager import (
     TaskValidationError,
     validate_task_fields,
 )
+from views import CalendarView, StatisticsView
 
 WINDOW_SIZE = "1120x720"
 MIN_WINDOW_SIZE = (940, 600)
@@ -45,6 +49,7 @@ COLORS = {
 FONT_FAMILY = "Segoe UI"  # Standard Windows font (supports Arabic); Tk falls back elsewhere
 
 FILTER_ALL = "All"  # internal value meaning "no filter"
+BANNER_COLOURS = {"background": "#FFF3E0", "text": "#E65100"}
 REFRESH_INTERVAL_MS = 60_000  # re-check overdue tasks every minute (the day can change while open)
 TABLE_COLUMNS = ("title", "subject", "due", "priority", "status")
 ARROW_UP = "▲"
@@ -233,9 +238,13 @@ class TaskDialog:
 class TaskMateApp:
     """The main application window."""
 
-    def __init__(self, root):
+    def __init__(self, root, show_reminder_popups=True):
         self.root = root
         self.data_path = storage.get_default_data_path()
+        # Pop-up reminders can be turned off (the automated window check does this)
+        self.show_reminder_popups = show_reminder_popups
+        # Reminder banner: the set of tasks the user hid for this session
+        self._dismissed_reminders = None
 
         # Use the language the user chose last time
         self.language = storage.load_language()
@@ -264,6 +273,7 @@ class TaskMateApp:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self._refresh_job = None
         self._refresh_overdue()
+        self._check_reminder_popups()
 
         if load_notice:
             messagebox.showwarning(t("title_data_warning"), notice_text(load_notice),
@@ -327,13 +337,61 @@ class TaskMateApp:
         self.root.title(f"{t('app_name')} - {t('app_subtitle')}")
         self.root.configure(bg=COLORS["background"])
 
+        self._build_menu()
         self._build_header()
         self._build_dashboard()
+        self._build_reminder_banner()
+        self._build_status_bar()      # packed before the tabs so it always stays visible
+        self._build_tabs()
+        self.show_tasks()
+
+    def _build_menu(self):
+        """Tools menu: export and backup."""
+        menubar = tk.Menu(self.root)
+        tools = tk.Menu(menubar, tearoff=0)
+        export_menu = tk.Menu(tools, tearoff=0)
+        export_menu.add_command(label=t("export_csv"), command=lambda: self.export_tasks("csv"))
+        export_menu.add_command(label=t("export_excel"), command=lambda: self.export_tasks("xlsx"))
+        export_menu.add_command(label=t("export_pdf"), command=lambda: self.export_tasks("pdf"))
+        backup_menu = tk.Menu(tools, tearoff=0)
+        backup_menu.add_command(label=t("backup_create"), command=self.create_backup_now)
+        backup_menu.add_command(label=t("backup_restore"), command=self.restore_from_backup)
+        tools.add_cascade(label=t("menu_export"), menu=export_menu)
+        tools.add_cascade(label=t("menu_backup"), menu=backup_menu)
+        menubar.add_cascade(label=t("menu_tools"), menu=tools)
+        self.root.config(menu=menubar)
+
+    def _build_tabs(self):
+        """Three tabs: Tasks, Calendar and Statistics."""
+        self.notebook = ttk.Notebook(self.root)
+        self.notebook.pack(fill="both", expand=True, padx=20, pady=(4, 6))
+
+        self.tasks_tab = ttk.Frame(self.notebook)
+        self.notebook.add(self.tasks_tab, text=t("tab_tasks"))
         self._build_toolbar()
         self._build_task_table()
         self._build_action_bar()
-        self._build_status_bar()
-        self.show_tasks()
+
+        self.calendar_view = CalendarView(self.notebook, self.manager)
+        self.notebook.add(self.calendar_view, text=t("tab_calendar"))
+        self.stats_view = StatisticsView(self.notebook, self.manager)
+        self.notebook.add(self.stats_view, text=t("tab_statistics"))
+
+        self.notebook.bind("<<NotebookTabChanged>>", lambda event: self._update_calendar_and_stats())
+
+    def _build_reminder_banner(self):
+        """A coloured strip that lists how many tasks are due soon or overdue.
+
+        It is shown only when there is something to remind about.
+        """
+        self.banner = tk.Frame(self.root, bg=BANNER_COLOURS["background"], padx=16, pady=8)
+        self.banner_text = tk.Label(self.banner, bg=BANNER_COLOURS["background"],
+                                    fg=BANNER_COLOURS["text"], font=(FONT_FAMILY, 10, "bold"))
+        self.banner_text.pack(side=start_side())
+        ttk.Button(self.banner, text=t("reminder_hide"),
+                   command=self._dismiss_reminders).pack(side=end_side(), padx=(8, 0))
+        ttk.Button(self.banner, text=t("reminder_show"),
+                   command=lambda: self.notebook.select(self.tasks_tab)).pack(side=end_side())
 
     def _build_header(self):
         header = tk.Frame(self.root, bg=COLORS["primary"], padx=24, pady=14)
@@ -386,7 +444,7 @@ class TaskMateApp:
 
     def _build_toolbar(self):
         """Search box plus filter and sort controls."""
-        toolbar = tk.Frame(self.root, bg=COLORS["card"], highlightthickness=1,
+        toolbar = tk.Frame(self.tasks_tab, bg=COLORS["card"], highlightthickness=1,
                            highlightbackground=COLORS["border"], padx=14, pady=10)
         toolbar.pack(fill="x", padx=20, pady=(10, 8))
 
@@ -422,7 +480,7 @@ class TaskMateApp:
         self._update_sort_button_text()
 
     def _build_task_table(self):
-        table_frame = ttk.Frame(self.root)
+        table_frame = ttk.Frame(self.tasks_tab)
         table_frame.pack(fill="both", expand=True, padx=20, pady=(0, 6))
 
         # In Arabic the columns run right to left
@@ -455,7 +513,7 @@ class TaskMateApp:
         return list(reversed(TABLE_COLUMNS)) if i18n.is_rtl() else list(TABLE_COLUMNS)
 
     def _build_action_bar(self):
-        action_bar = ttk.Frame(self.root)
+        action_bar = ttk.Frame(self.tasks_tab)
         action_bar.pack(fill="x", padx=20, pady=(4, 8))
 
         ttk.Button(action_bar, text=t("add_task"), style="Accent.TButton",
@@ -553,6 +611,137 @@ class TaskMateApp:
         self.status_var.set(t("status_bar", shown=len(visible_tasks),
                               total=len(self.manager.tasks), path=self.data_path))
         self._update_action_buttons()
+        self._update_reminder_banner()
+        self._update_calendar_and_stats()
+
+    def _update_calendar_and_stats(self):
+        """Redraw the calendar and charts so they match the latest tasks."""
+        calendar_view = getattr(self, "calendar_view", None)
+        stats_view = getattr(self, "stats_view", None)
+        if calendar_view is not None:
+            calendar_view.refresh()
+        if stats_view is not None:
+            stats_view.refresh()
+
+    def _update_reminder_banner(self):
+        """Show the banner while there are due or overdue tasks the user has not hidden."""
+        if not hasattr(self, "banner"):
+            return
+        upcoming = self.manager.upcoming_reminders(date.today())
+        ids = tuple(task.task_id for task in upcoming)
+        if not ids or ids == self._dismissed_reminders:
+            self.banner.pack_forget()
+            return
+        self.banner_text.config(text=t("reminder_banner", count=len(ids)))
+        self.banner.pack(fill="x", padx=20, pady=(0, 6), before=self.notebook)
+
+    def _dismiss_reminders(self):
+        """Hide the banner until the list of due tasks changes."""
+        self._dismissed_reminders = tuple(task.task_id for task in
+                                          self.manager.upcoming_reminders(date.today()))
+        self.banner.pack_forget()
+
+    def _check_reminder_popups(self):
+        """Show a pop-up once per day for each task that is due soon or overdue.
+
+        The tasks already shown today are remembered in settings.json.
+        """
+        today = date.today()
+        today_key = today.isoformat()
+        settings = storage.load_settings()
+        reminded = {key: value for key, value in settings.get("reminded", {}).items()
+                    if key.endswith("|" + today_key)}
+        new_tasks = [task for task in self.manager.upcoming_reminders(today)
+                     if f"{task.task_id}|{today_key}" not in reminded]
+        if not new_tasks:
+            return
+        for task in new_tasks:
+            reminded[f"{task.task_id}|{today_key}"] = True
+        settings["reminded"] = reminded
+        try:
+            storage.save_settings(settings)
+        except OSError:
+            pass  # Worst case, the same reminder appears again next time
+        if self.show_reminder_popups:
+            lines = "\n".join(t("reminder_line", title=task.title, due=task.due_date)
+                              for task in new_tasks[:10])
+            messagebox.showinfo(t("reminder_title"), t("reminder_popup", lines=lines),
+                                parent=self.root)
+
+    # ----- Export and backup ----------------------------------------------
+    def export_tasks(self, file_format):
+        """Save all tasks as CSV, Excel or PDF, after asking where to save."""
+        tasks = self.manager.show_tasks()  # every task, earliest due date first
+        if not tasks:
+            messagebox.showinfo(t("title_export"), t("msg_no_tasks_export"), parent=self.root)
+            return
+        extension, type_name = {"csv": (".csv", "CSV"), "xlsx": (".xlsx", "Excel"),
+                                "pdf": (".pdf", "PDF")}[file_format]
+        path = filedialog.asksaveasfilename(
+            parent=self.root, title=t("dlg_save_as"), defaultextension=extension,
+            initialfile=f"taskmate-{date.today().isoformat()}{extension}",
+            filetypes=[(type_name, f"*{extension}"), ("All files", "*.*")])
+        if not path:
+            return
+
+        headers = [t("col_title"), t("col_subject"), t("col_due"), t("col_priority"),
+                   t("col_status"), t("col_completed_on")]
+        rows = exporter.task_rows(tasks, status_label, priority_label)
+        try:
+            if file_format == "csv":
+                exporter.export_csv(path, headers, rows)
+            elif file_format == "xlsx":
+                exporter.export_xlsx(path, t("sheet_name"), headers, rows)
+            else:
+                exporter.export_pdf(path, f"{t('app_name')} - {t('app_subtitle')}",
+                                    date.today().isoformat(), headers, rows,
+                                    [260, 140, 90, 80, 90, 100])
+        except OSError as error:
+            messagebox.showerror(t("title_export"), t("msg_export_failed", error=error),
+                                 parent=self.root)
+            return
+        message = t("msg_export_done", path=path)
+        if file_format == "pdf":
+            message += "\n\n" + t("msg_export_pdf_note")
+        messagebox.showinfo(t("title_export_done"), message, parent=self.root)
+
+    def create_backup_now(self):
+        """Save a backup of the current tasks and settings into the backups folder."""
+        self.save_tasks()
+        try:
+            path = backup.create_backup(self.data_path, storage.get_settings_path())
+        except BackupError as error:
+            messagebox.showerror(t("title_backup"), error_text(error), parent=self.root)
+            return
+        messagebox.showinfo(t("title_backup"), t("msg_backup_done", path=path), parent=self.root)
+
+    def restore_from_backup(self):
+        """Pick a backup file, confirm, then replace the current tasks with its tasks."""
+        if not backup.list_backups():
+            messagebox.showinfo(t("title_restore"), t("msg_no_backups"), parent=self.root)
+            return
+        path = filedialog.askopenfilename(
+            parent=self.root, title=t("dlg_open_backup"),
+            initialdir=backup.get_backup_folder(),
+            filetypes=[("TaskMate backup", "*.zip"), ("All files", "*.*")])
+        if not path:
+            return
+        if not messagebox.askyesno(t("title_restore"), t("msg_restore_confirm"), parent=self.root):
+            return
+        try:
+            restored, skipped = backup.restore_backup(path, self.data_path,
+                                                      storage.get_settings_path())
+        except BackupError as error:
+            messagebox.showerror(t("title_restore"), error_text(error), parent=self.root)
+            return
+        # Reload from the restored file and redraw everything with the new data
+        loaded_tasks, _notice = storage.load_tasks(self.data_path)
+        self.manager = TaskManager(loaded_tasks)
+        self.build_ui()
+        message = t("msg_restore_done", count=restored)
+        if skipped:
+            message += "\n" + t("msg_restore_skipped", count=skipped)
+        messagebox.showinfo(t("title_restore"), message, parent=self.root)
 
     def _update_dashboard(self):
         stats = self.manager.get_statistics()
@@ -662,9 +851,10 @@ class TaskMateApp:
         """Redraw the list and dashboard, then check again in a minute.
 
         Overdue status depends on today's date, so the list must be refreshed
-        even when the user does nothing.
+        even when the user does nothing. New reminders are checked here too.
         """
         self.show_tasks()
+        self._check_reminder_popups()
         self._refresh_job = self.root.after(REFRESH_INTERVAL_MS, self._refresh_overdue)
 
     def on_close(self):

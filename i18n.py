@@ -105,6 +105,58 @@ TRANSLATIONS = {
         "warn_bad_structure": "The data file has an unexpected structure. TaskMate started with an empty task list.{backup_note}",
         "warn_backup_note": "\n\nThe damaged file was saved as:\n{path}",
         "warn_skipped_tasks": "{count} saved task(s) were invalid and were not loaded.\n\nA copy of your original file was saved as:\n{path}",
+
+        # ----- Version 1.2: tabs, calendar, statistics, export, backup, reminders -----
+        "tab_tasks": "Tasks",
+        "tab_calendar": "Calendar",
+        "tab_statistics": "Statistics",
+        "menu_tools": "Tools",
+        "menu_export": "Export",
+        "export_csv": "Export to CSV (Excel, Google Sheets)",
+        "export_excel": "Export to Excel (.xlsx)",
+        "export_pdf": "Export to PDF",
+        "menu_backup": "Backup",
+        "backup_create": "Create backup now",
+        "backup_restore": "Restore from a backup...",
+        "title_export": "Export",
+        "title_export_done": "Export complete",
+        "msg_export_done": "The file was saved as:\n{path}",
+        "msg_export_pdf_note": "PDF files show Latin letters only, so Arabic text is replaced with '?'. Use Excel or CSV to keep Arabic text.",
+        "msg_no_tasks_export": "There are no tasks to export.",
+        "msg_export_failed": "The file could not be saved.\n\n{error}",
+        "dlg_save_as": "Save as",
+        "sheet_name": "Tasks",
+        "col_completed_on": "Completed on",
+        "title_backup": "Backup",
+        "msg_backup_done": "Backup saved as:\n{path}",
+        "title_restore": "Restore backup",
+        "dlg_open_backup": "Choose a backup file",
+        "msg_restore_confirm": "Replace your current tasks with the tasks from this backup?\n\nYour current tasks will be backed up first.",
+        "msg_restore_done": "{count} task(s) restored.",
+        "msg_restore_skipped": "{count} invalid task(s) were skipped.",
+        "msg_no_backups": "No backups were found in the backups folder.",
+        "backup_bad_file": "The file is not a TaskMate backup.",
+        "backup_missing_tasks": "The backup does not contain any task data.",
+        "backup_bad_data": "The tasks in this backup are damaged and cannot be restored.",
+        "backup_write_failed": "The data could not be written.\n\n{error}",
+        "reminder_banner": "{count} pending task(s) are due within 24 hours or overdue.",
+        "reminder_show": "Show tasks",
+        "reminder_hide": "Hide",
+        "reminder_title": "Upcoming deadlines",
+        "reminder_popup": "These tasks are due within 24 hours or are overdue:\n\n{lines}",
+        "reminder_line": "{title}: {due}",
+        "cal_today": "Today",
+        "cal_view_month": "Month",
+        "cal_view_week": "Week",
+        "cal_day_title": "Tasks due on {date}",
+        "cal_day_empty": "No tasks on this day.",
+        "cal_week_title": "Tasks this week",
+        "stats_progress": "Overall progress",
+        "stats_summary": "{done} of {total} tasks completed ({percent}%)",
+        "stats_by_subject": "Completed and pending, by subject",
+        "stats_weekly": "Tasks completed per week (last 8 weeks)",
+        "stats_no_data": "Add tasks to see your progress here.",
+        "stats_no_subject": "No subject",
     },
     "ar": {
         # Window and header
@@ -194,8 +246,83 @@ TRANSLATIONS = {
         "warn_bad_structure": "ملف البيانات بتركيب غير متوقع. بدأ TaskMate بقائمة مهام فارغة.{backup_note}",
         "warn_backup_note": "\n\nتم حفظ الملف التالف باسم:\n{path}",
         "warn_skipped_tasks": "{count} من المهام المحفوظة غير صالحة ولم يتم تحميلها.\n\nتم حفظ نسخة من الملف الأصلي في:\n{path}",
+
+        # ----- Version 1.2: tabs, calendar, statistics, export, backup, reminders -----
+        "tab_tasks": "المهام",
+        "tab_calendar": "التقويم",
+        "tab_statistics": "الإحصائيات",
+        "menu_tools": "أدوات",
+        "menu_export": "تصدير",
+        "export_csv": "تصدير إلى CSV (Excel وGoogle Sheets)",
+        "export_excel": "تصدير إلى Excel (.xlsx)",
+        "export_pdf": "تصدير إلى PDF",
+        "menu_backup": "النسخ الاحتياطي",
+        "backup_create": "إنشاء نسخة احتياطية الآن",
+        "backup_restore": "استعادة من نسخة احتياطية...",
+        "title_export": "تصدير",
+        "title_export_done": "اكتمل التصدير",
+        "msg_export_done": "تم حفظ الملف في:\n{path}",
+        "msg_export_pdf_note": "ملفات PDF تعرض الحروف اللاتينية فقط، لذلك يُستبدل النص العربي بعلامة '?'. استخدم Excel أو CSV للاحتفاظ بالنص العربي.",
+        "msg_no_tasks_export": "لا توجد مهام لتصديرها.",
+        "msg_export_failed": "تعذر حفظ الملف.\n\n{error}",
+        "dlg_save_as": "حفظ باسم",
+        "sheet_name": "المهام",
+        "col_completed_on": "تاريخ الإكمال",
+        "title_backup": "نسخ احتياطي",
+        "msg_backup_done": "تم حفظ النسخة الاحتياطية في:\n{path}",
+        "title_restore": "استعادة نسخة احتياطية",
+        "dlg_open_backup": "اختر ملف النسخة الاحتياطية",
+        "msg_restore_confirm": "هل تريد استبدال مهامك الحالية بمهام هذه النسخة؟\n\nسيتم حفظ مهامك الحالية في نسخة احتياطية أولاً.",
+        "msg_restore_done": "تمت استعادة {count} مهمة.",
+        "msg_restore_skipped": "تم تجاهل {count} مهمة غير صالحة.",
+        "msg_no_backups": "لم يتم العثور على نسخ احتياطية في مجلد النسخ.",
+        "backup_bad_file": "الملف ليس نسخة احتياطية من TaskMate.",
+        "backup_missing_tasks": "النسخة الاحتياطية لا تحتوي على بيانات مهام.",
+        "backup_bad_data": "المهام في هذه النسخة تالفة ولا يمكن استعادتها.",
+        "backup_write_failed": "تعذرت كتابة البيانات.\n\n{error}",
+        "reminder_banner": "لديك {count} مهمة قيد التنفيذ مستحقة خلال 24 ساعة أو متأخرة.",
+        "reminder_show": "عرض المهام",
+        "reminder_hide": "إخفاء",
+        "reminder_title": "مواعيد قريبة",
+        "reminder_popup": "هذه المهام مستحقة خلال 24 ساعة أو متأخرة:\n\n{lines}",
+        "reminder_line": "{title}: {due}",
+        "cal_today": "اليوم",
+        "cal_view_month": "شهر",
+        "cal_view_week": "أسبوع",
+        "cal_day_title": "مهام مستحقة في {date}",
+        "cal_day_empty": "لا توجد مهام في هذا اليوم.",
+        "cal_week_title": "مهام هذا الأسبوع",
+        "stats_progress": "التقدم العام",
+        "stats_summary": "{done} من {total} مهمة مكتملة ({percent}%)",
+        "stats_by_subject": "المكتمل والمتبقي حسب المادة",
+        "stats_weekly": "المهام المكتملة كل أسبوع (آخر 8 أسابيع)",
+        "stats_no_data": "أضف مهاماً لترى تقدمك هنا.",
+        "stats_no_subject": "بدون مادة",
     },
 }
+
+MONTH_NAMES = {
+    "en": ["January", "February", "March", "April", "May", "June", "July",
+           "August", "September", "October", "November", "December"],
+    "ar": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو",
+           "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+}
+# Calendar weeks start on Sunday (common in Saudi Arabia and many other countries)
+WEEKDAY_SHORT_NAMES = {
+    "en": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    "ar": ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"],
+}
+
+
+def month_name(month_number):
+    """Name of a month (1-12) in the current language."""
+    return MONTH_NAMES[_current_language][month_number - 1]
+
+
+def weekday_short_names():
+    """Short names of the weekdays in the current language, starting with Sunday."""
+    return WEEKDAY_SHORT_NAMES[_current_language]
+
 
 _current_language = DEFAULT_LANGUAGE
 
