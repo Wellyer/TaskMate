@@ -4,7 +4,20 @@ All notable changes to TaskMate are listed here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
-## [1.0.1] - 2026-11-30
+
+## [Unreleased]
+
+## [1.1.0] - 2026-11-15
+
+### Added
+- Continuous integration on GitHub Actions: unit tests on Windows and Linux
+  (Windows: Python 3.9 and 3.12; Linux: Python 3.10 and 3.12) and a start-up check of the Tkinter window in English and Arabic.
+- `LICENSE` (MIT), `CONTRIBUTING.md`, this changelog, and issue and pull request templates.
+- A complete README with usage guide, data-safety details, troubleshooting and an Arabic summary.
+- Full Arabic guide in `README.ar.md`, linked from the English README.
+- Project description and topics on GitHub, to help people find the project.
+
+## [1.0.1] - 2026-11-15
 
 ### Fixed
 - Two damaged-file backups created within the same second could overwrite each other. Each backup now gets a unique name.
@@ -14,16 +27,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Priority and status values written in a different letter case (for example `high`) caused valid tasks to be dropped on load. They are now accepted.
 
 ### Added
-- Full Arabic guide in `docs/README.ar.md`.
+- Full Arabic guide in `README.ar.md`.
 - Regression tests for each fix above (40 tests in total).
-
-## [Unreleased]
-
-### Added
-- Continuous integration on GitHub Actions: unit tests on Windows and Linux
-  (Windows: Python 3.9 and 3.12; Linux: Python 3.10 and 3.12) and a start-up check of the Tkinter window in English and Arabic.
-- `LICENSE` (MIT), `CONTRIBUTING.md`, this changelog, and issue and pull request templates.
-- A complete README with usage guide, data-safety details, troubleshooting and an Arabic summary.
 
 ## [1.0.0] - 2026-11-15
 

@@ -1,5 +1,7 @@
 # TaskMate – Student Task Manager
 
+**English** · [العربية](README.ar.md)
+
 <p align="center">
   <b>A simple, clean desktop app for organising homework, assignments, exams and daily tasks.</b><br>
   English and Arabic interface · Pure Python standard library · Works offline · Windows-friendly
@@ -310,8 +312,7 @@ TaskMate/
 ├── i18n.py              # English and Arabic text, language switching
 ├── tests/
 │   └── test_taskmate.py # 40 unit tests (logic, storage, translations, regressions)
-├── docs/
-│   └── README.ar.md     # Full guide in Arabic
+├── README.ar.md         # Full guide in Arabic
 ├── .github/
 │   ├── workflows/ci.yml # Automated tests and window start-up check
 │   ├── ISSUE_TEMPLATE/  # Bug, feature and translation forms
@@ -455,7 +456,7 @@ license notice is kept.
 
 ## Arabic Summary (ملخص بالعربية)
 
-> **الشرح الكامل بالعربية:** [docs/README.ar.md](docs/README.ar.md)، يشرح المشروع والتثبيت والاستخدام والملفات والكود وحل المشاكل.
+> **الشرح الكامل بالعربية:** [README.ar.md](README.ar.md)، يشرح المشروع والتثبيت والاستخدام والملفات والكود وحل المشاكل.
 
 **TaskMate** تطبيق سطح مكتب بسيط لتنظيم الواجبات والمشاريع والاختبارات والمهام اليومية.
 مكتوب بلغة Python باستخدام مكتبة Tkinter فقط، ويحفظ البيانات في ملف JSON محلي، بدون إنترنت أو قاعدة بيانات.
