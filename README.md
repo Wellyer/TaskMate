@@ -11,6 +11,8 @@
   <img alt="Storage" src="https://img.shields.io/badge/Storage-JSON-1565C0">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-none-2E7D32">
   <img alt="Tests" src="https://img.shields.io/badge/tests-36%20unittest-2E7D32">
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-1565C0">
+  <a href="https://github.com/Wellyer/TaskMate/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Wellyer/TaskMate/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 ---
@@ -33,6 +35,11 @@
 - [Troubleshooting](#troubleshooting)
 - [Limitations](#limitations)
 - [Technologies Used](#technologies-used)
+- [Translations and International Use](#translations-and-international-use)
+- [Continuous Integration](#continuous-integration)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
 - [Arabic Summary (ملخص بالعربية)](#arabic-summary-ملخص-بالعربية)
 
 ---
@@ -303,7 +310,14 @@ TaskMate/
 ├── i18n.py              # English and Arabic text, language switching
 ├── tests/
 │   └── test_taskmate.py # 36 unit tests (logic, storage, translations)
+├── .github/
+│   ├── workflows/ci.yml # Automated tests and window start-up check
+│   ├── ISSUE_TEMPLATE/  # Bug, feature and translation forms
+│   └── pull_request_template.md
 ├── tasks.json           # Task data file (starts empty)
+├── CHANGELOG.md         # Release history
+├── CONTRIBUTING.md      # How to contribute and add translations
+├── LICENSE              # MIT License
 ├── .gitignore           # Files Git should ignore (cache, temp, backups, settings)
 └── README.md            # This file
 ```
@@ -396,6 +410,44 @@ What the tests cover:
 - **unittest** – automated tests
 
 No third-party packages, no database, no network access.
+
+## Translations and International Use
+
+- The interface is available in **English** and **Arabic**. Arabic uses a right-to-left layout.
+- Dates use the international **ISO format** (`YYYY-MM-DD`), so they are unambiguous in every country.
+- All visible text is kept in one file, `i18n.py`, so adding a language does not touch the rest of the code.
+- Stored data uses fixed English keys, so a file created in one language opens correctly in any other.
+- The code and documentation are in English so that contributors around the world can read them.
+
+**Want to add your language?** Follow the steps in [CONTRIBUTING.md](CONTRIBUTING.md#adding-or-improving-a-translation), or open a *Translation* issue.
+
+## Continuous Integration
+
+Every push to `main` and every pull request runs the workflow in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+
+| Job | Runs on | What it checks |
+|---|---|---|
+| Unit tests | Windows and Linux, Python 3.9 and 3.12 | All 36 tests pass |
+| Window start-up | Windows, Python 3.12 | The real Tkinter window opens and rebuilds in English and Arabic |
+
+Check the latest result on the [Actions page](https://github.com/Wellyer/TaskMate/actions).
+
+## Contributing
+
+Bug reports, feature ideas, code, documentation and translations are all welcome.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, project rules
+and pull request checklist.
+
+## Changelog
+
+Release history is in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+TaskMate is released under the [MIT License](LICENSE). You may use, copy, change
+and share it, including for school and commercial projects, as long as the
+license notice is kept.
 
 ---
 

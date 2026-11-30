@@ -1,0 +1,57 @@
+name: CI
+
+# Runs the unit tests on Windows and Linux, and opens the real Tkinter window
+# on Windows to make sure the app starts in English and Arabic.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Unit tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  gui-smoke-test:
+    name: Start the Tkinter window (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Open the window in English and Arabic, then close it
+        shell: python
+        run: |
+          import tkinter as tk
+          import main
+
+          root = tk.Tk()
+          app = main.TaskMateApp(root)   # builds every widget
+          root.update()
+          app.change_language("ar")      # rebuilds the window in Arabic
+          root.update()
+          app.change_language("en")
+          root.update()
+          root.destroy()
+          print("TaskMate window started and rebuilt in both languages.")

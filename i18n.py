@@ -13,6 +13,9 @@ the saved data.
 LANGUAGES = {"en": "English", "ar": "العربية"}
 DEFAULT_LANGUAGE = "en"
 
+# Languages written right-to-left. Add a code here when adding such a language.
+RIGHT_TO_LEFT_LANGUAGES = {"ar"}
+
 TRANSLATIONS = {
     "en": {
         # Window and header
@@ -208,7 +211,7 @@ def get_language():
 
 def is_rtl():
     """True when the current language is written right-to-left."""
-    return _current_language == "ar"
+    return _current_language in RIGHT_TO_LEFT_LANGUAGES
 
 
 def t(key, **params):
