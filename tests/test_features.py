@@ -138,6 +138,17 @@ class HijriAndStreakTests(unittest.TestCase):
         self.assertEqual(TaskManager().current_streak(TODAY), 0)
 
 
+class TranslationTests(unittest.TestCase):
+    def test_english_and_arabic_have_the_same_keys(self):
+        import i18n
+        self.assertEqual(set(i18n.TRANSLATIONS["en"]), set(i18n.TRANSLATIONS["ar"]))
+
+    def test_arabic_texts_are_not_empty(self):
+        import i18n
+        for key, value in i18n.TRANSLATIONS["ar"].items():
+            self.assertTrue(value.strip(), key)
+
+
 class ExportTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.mkdtemp(prefix="taskmate-export-")

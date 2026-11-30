@@ -31,6 +31,11 @@ FONT = "Segoe UI"
 CALENDAR_FIRST_WEEKDAY = 6
 
 
+def start_anchor():
+    """Text alignment at the reading start: 'e' (right) in Arabic, 'w' (left) otherwise."""
+    return "e" if i18n.is_rtl() else "w"
+
+
 class CalendarView(ttk.Frame):
     """A month or week view of the tasks, with the tasks of the selected day listed."""
 
@@ -51,8 +56,7 @@ class CalendarView(ttk.Frame):
         top_bar.pack(fill="x", padx=16, pady=(12, 8))
 
         ttk.Button(top_bar, text="<", width=3, command=lambda: self._move(-1)).pack(side="left")
-        self.title_label = tk.Label(top_bar, bg=CARD, fg=PRIMARY_DARK, font=(FONT, 14, "bold"),
-                                    width=18)
+        self.title_label = tk.Label(top_bar, bg=CARD, fg=PRIMARY_DARK, font=(FONT, 14, "bold"))
         self.title_label.pack(side="left", padx=10)
         ttk.Button(top_bar, text=">", width=3, command=lambda: self._move(1)).pack(side="left")
         ttk.Button(top_bar, text=t("cal_today"), command=self.go_to_today).pack(side="left", padx=(12, 0))
@@ -75,21 +79,23 @@ class CalendarView(ttk.Frame):
         # Right side: the tasks of the selected day
         side = tk.Frame(body, bg=CARD, highlightthickness=1, highlightbackground=BORDER, padx=14, pady=12)
         side.grid(row=0, column=1, sticky="nsew")
-        self.side_title = tk.Label(side, bg=CARD, fg=TEXT, font=(FONT, 11, "bold"), anchor="w")
+        self.side_title = tk.Label(side, bg=CARD, fg=TEXT, font=(FONT, 11, "bold"), anchor=start_anchor())
         self.side_title.pack(fill="x")
         self.side_list = ttk.Treeview(side, columns=("title", "priority", "status"),
                                       show="headings", height=14)
-        self.side_list.heading("title", text=t("col_title"), anchor="w")
-        self.side_list.heading("priority", text=t("col_priority"), anchor="w")
-        self.side_list.heading("status", text=t("col_status"), anchor="w")
-        self.side_list.column("title", width=200, anchor="w")
-        self.side_list.column("priority", width=80, anchor="w")
-        self.side_list.column("status", width=90, anchor="w")
+        self.side_list.heading("title", text=t("col_title"), anchor=start_anchor())
+        self.side_list.heading("priority", text=t("col_priority"), anchor=start_anchor())
+        self.side_list.heading("status", text=t("col_status"), anchor=start_anchor())
+        self.side_list.column("title", width=200, anchor=start_anchor())
+        self.side_list.column("priority", width=80, anchor=start_anchor())
+        self.side_list.column("status", width=90, anchor=start_anchor())
+        if i18n.is_rtl():  # title goes on the right in Arabic
+            self.side_list.configure(displaycolumns=("status", "priority", "title"))
         self.side_list.tag_configure("overdue", foreground=DANGER)
         self.side_list.tag_configure("completed", foreground=MUTED)
         self.side_list.pack(fill="both", expand=True, pady=(8, 0))
         self.empty_label = tk.Label(side, bg=CARD, fg=MUTED, font=(FONT, 10), text="")
-        self.empty_label.pack(anchor="w", pady=(6, 0))
+        self.empty_label.pack(anchor=start_anchor(), pady=(6, 0))
 
     # ----- Navigation ----------------------------------------------------
     def _move(self, months_or_weeks):
@@ -186,7 +192,7 @@ class CalendarView(ttk.Frame):
             number_colour = PRIMARY
         number = tk.Label(cell, text=str(day.day), bg=background, fg=number_colour,
                           font=(FONT, 11, "bold" if day == self.today else "normal"))
-        number.pack(anchor="nw")
+        number.pack(anchor="ne" if i18n.is_rtl() else "nw")
         if tasks:
             if overdue:
                 colour = DANGER
@@ -196,7 +202,7 @@ class CalendarView(ttk.Frame):
                 colour = SUCCESS
             count_label = tk.Label(cell, text=f"{len(tasks)}", bg=colour, fg="white",
                                    font=(FONT, 8, "bold"), padx=5)
-            count_label.pack(anchor="sw", pady=(4, 0))
+            count_label.pack(anchor="se" if i18n.is_rtl() else "sw", pady=(4, 0))
 
         for widget in (cell, number) + ((count_label,) if tasks else ()):
             widget.bind("<Button-1>", lambda event, selected=day: self._select_day(selected))
@@ -209,8 +215,10 @@ class CalendarView(ttk.Frame):
                     "priority": t("col_priority"), "status": t("col_status")}
         tree = ttk.Treeview(self.grid_frame, columns=columns, show="headings")
         for column in columns:
-            tree.heading(column, text=headings[column], anchor="w")
-            tree.column(column, width=110 if column != "title" else 220, anchor="w")
+            tree.heading(column, text=headings[column], anchor=start_anchor())
+            tree.column(column, width=110 if column != "title" else 220, anchor=start_anchor())
+        if i18n.is_rtl():  # the day column goes on the right in Arabic
+            tree.configure(displaycolumns=tuple(reversed(columns)))
         tree.tag_configure("overdue", foreground=DANGER)
         tree.tag_configure("completed", foreground=MUTED)
         week_end = week_start + timedelta(days=6)
@@ -245,7 +253,14 @@ class CalendarView(ttk.Frame):
 
 
 class StatisticsView(ttk.Frame):
-    """Charts that show progress: an overall bar, the subjects, and completions per week."""
+    """Charts that show progress: an overall bar, the subjects, and completions per week.
+
+    All drawing goes through _text, _rect and _line, which mirror the layout
+    in Arabic (right to left). In English the positions are used as they are.
+    """
+
+    MIRROR_ANCHOR = {"nw": "ne", "w": "e", "sw": "se", "ne": "nw", "e": "w", "se": "sw",
+                     "n": "n", "s": "s", "center": "center"}
 
     def __init__(self, parent, manager):
         super().__init__(parent)
@@ -253,13 +268,33 @@ class StatisticsView(ttk.Frame):
         self.canvas = tk.Canvas(self, bg=CARD, highlightthickness=0)
         self.canvas.pack(fill="both", expand=True, padx=16, pady=12)
         self.canvas.bind("<Configure>", lambda event: self.refresh())
+        self._width = 0
 
+    # ----- Drawing helpers that respect the reading direction ----------------
+    def _mx(self, x):
+        return self._width - x if i18n.is_rtl() else x
+
+    def _anchor(self, anchor):
+        return self.MIRROR_ANCHOR[anchor] if i18n.is_rtl() else anchor
+
+    def _text(self, x, y, text, anchor="nw", **options):
+        self.canvas.create_text(self._mx(x), y, text=text, anchor=self._anchor(anchor), **options)
+
+    def _rect(self, x1, y1, x2, y2, **options):
+        # Tk accepts the corners in either order, so mirroring both is enough
+        self.canvas.create_rectangle(self._mx(x1), y1, self._mx(x2), y2, **options)
+
+    def _line(self, x1, y1, x2, y2, **options):
+        self.canvas.create_line(self._mx(x1), y1, self._mx(x2), y2, **options)
+
+    # ----- Layout -------------------------------------------------------------
     def refresh(self):
         """Redraw all charts for the current size of the window."""
         canvas = self.canvas
         canvas.delete("all")
         width = max(canvas.winfo_width(), 500)
         height = max(canvas.winfo_height(), 300)
+        self._width = width
         if not self.manager.tasks:
             canvas.create_text(width // 2, height // 2, text=t("stats_no_data"), fill=MUTED,
                                font=(FONT, 12))
@@ -274,27 +309,20 @@ class StatisticsView(ttk.Frame):
         percent = self.manager.completion_percentage()
         completed = sum(1 for task in self.manager.tasks if task.is_completed())
         total = len(self.manager.tasks)
-        c = self.canvas
-        c.create_text(left, top, text=t("stats_progress"), anchor="nw", fill=TEXT,
-                      font=(FONT, 12, "bold"))
+        self._text(left, top, t("stats_progress"), fill=TEXT, font=(FONT, 12, "bold"))
         bar_top = top + 26
-        c.create_rectangle(left, bar_top, right, bar_top + 22, fill=PRIMARY_LIGHT, outline="")
+        self._rect(left, bar_top, right, bar_top + 22, fill=PRIMARY_LIGHT, outline="")
         span = (right - left) * percent / 100
-        if i18n.is_rtl():  # progress grows from the right in Arabic
-            if span > 0:
-                c.create_rectangle(right - span, bar_top, right, bar_top + 22, fill=PRIMARY, outline="")
-        elif span > 0:
-            c.create_rectangle(left, bar_top, left + span, bar_top + 22, fill=PRIMARY, outline="")
-        c.create_text(left, bar_top + 40, anchor="nw", fill=MUTED, font=(FONT, 10),
-                      text=t("stats_summary", done=completed, total=total, percent=percent))
+        if span > 0:  # fills from the logical start (right side in Arabic)
+            self._rect(left, bar_top, left + span, bar_top + 22, fill=PRIMARY, outline="")
+        self._text(left, bar_top + 40, t("stats_summary", done=completed, total=total, percent=percent),
+                   fill=MUTED, font=(FONT, 10))
         streak = self.manager.current_streak(date.today())
-        c.create_text(left, bar_top + 62, anchor="nw", fill=SUCCESS if streak else MUTED,
-                      font=(FONT, 10, "bold"), text=t("stats_streak", days=streak))
+        self._text(left, bar_top + 62, t("stats_streak", days=streak),
+                   fill=SUCCESS if streak else MUTED, font=(FONT, 10, "bold"))
 
     def _draw_subjects(self, left, right, top, height):
-        c = self.canvas
-        c.create_text(left, top, text=t("stats_by_subject"), anchor="nw", fill=TEXT,
-                      font=(FONT, 12, "bold"))
+        self._text(left, top, t("stats_by_subject"), fill=TEXT, font=(FONT, 12, "bold"))
         summary = self.manager.subject_summary()
         # Largest subjects first, at most 8 bars so the chart stays readable
         items = sorted(summary.items(),
@@ -305,30 +333,27 @@ class StatisticsView(ttk.Frame):
         biggest = max(counts["completed"] + counts["pending"] for _name, counts in items)
         for name, counts in items:
             label = name or t("stats_no_subject")
-            c.create_text(left, row_top + 9, anchor="w", fill=TEXT, font=(FONT, 10),
-                          text=label[:18])
+            self._text(left, row_top + 9, label[:18], anchor="w", fill=TEXT, font=(FONT, 10))
             x = left + label_width
             for key, colour in (("completed", SUCCESS), ("pending", WARNING)):
                 length = bar_area * counts[key] / biggest
                 if length > 0:
-                    c.create_rectangle(x, row_top, x + length, row_top + 18, fill=colour, outline="")
+                    self._rect(x, row_top, x + length, row_top + 18, fill=colour, outline="")
                     x += length
             total = counts["completed"] + counts["pending"]
-            c.create_text(x + 6, row_top + 9, anchor="w", fill=MUTED, font=(FONT, 9), text=str(total))
+            self._text(x + 6, row_top + 9, str(total), anchor="w", fill=MUTED, font=(FONT, 9))
             row_top += 26
         legend_y = min(row_top + 6, height - 24)
-        c.create_rectangle(left, legend_y + 3, left + 12, legend_y + 15, fill=SUCCESS, outline="")
-        c.create_text(left + 18, legend_y + 9, anchor="w", fill=MUTED, font=(FONT, 9),
-                      text=t("status_Completed"))
-        c.create_rectangle(left + 120, legend_y + 3, left + 132, legend_y + 15, fill=WARNING, outline="")
-        c.create_text(left + 138, legend_y + 9, anchor="w", fill=MUTED, font=(FONT, 9),
-                      text=t("status_Pending"))
+        self._rect(left, legend_y + 3, left + 12, legend_y + 15, fill=SUCCESS, outline="")
+        self._text(left + 18, legend_y + 9, t("status_Completed"), anchor="w", fill=MUTED,
+                   font=(FONT, 9))
+        self._rect(left + 120, legend_y + 3, left + 132, legend_y + 15, fill=WARNING, outline="")
+        self._text(left + 138, legend_y + 9, t("status_Pending"), anchor="w", fill=MUTED,
+                   font=(FONT, 9))
 
     def _draw_weekly(self, left, right, top, height):
-        c = self.canvas
         weeks = self.manager.weekly_completions(date.today(), weeks=8)
-        c.create_text(left, top, text=t("stats_weekly"), anchor="nw", fill=TEXT,
-                      font=(FONT, 12, "bold"))
+        self._text(left, top, t("stats_weekly"), fill=TEXT, font=(FONT, 12, "bold"))
         chart_top = top + 40
         baseline = height - 34
         if baseline - chart_top < 60:
@@ -336,17 +361,16 @@ class StatisticsView(ttk.Frame):
         biggest = max([count for _start, count in weeks] + [1])
         slot = (right - left) / len(weeks)
         bar_width = slot * 0.55
-        c.create_line(left, baseline, right, baseline, fill=BORDER)
+        self._line(left, baseline, right, baseline, fill=BORDER)
         for index, (week_start, count) in enumerate(weeks):
             x = left + index * slot + (slot - bar_width) / 2
             bar_height = (baseline - chart_top - 20) * count / biggest
             if count:
-                c.create_rectangle(x, baseline - bar_height, x + bar_width, baseline,
-                                   fill=PRIMARY, outline="")
-                c.create_text(x + bar_width / 2, baseline - bar_height - 8, text=str(count),
-                              fill=TEXT, font=(FONT, 9, "bold"))
-            c.create_text(x + bar_width / 2, baseline + 12, text=week_start.strftime("%d/%m"),
-                          fill=MUTED, font=(FONT, 8))
+                self._rect(x, baseline - bar_height, x + bar_width, baseline, fill=PRIMARY, outline="")
+                self._text(x + bar_width / 2, baseline - bar_height - 8, str(count), anchor="s",
+                           fill=TEXT, font=(FONT, 9, "bold"))
+            self._text(x + bar_width / 2, baseline + 12, week_start.strftime("%d/%m"), anchor="n",
+                       fill=MUTED, font=(FONT, 8))
 
 
 def hijri_range(start, end, language):

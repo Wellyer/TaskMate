@@ -60,7 +60,8 @@ COLORS = {
 FONT_FAMILY = "Segoe UI"  # Standard Windows font (supports Arabic); Tk falls back elsewhere
 
 FILTER_ALL = "All"  # internal value meaning "no filter"
-BANNER_COLOURS = {"background": "#FEF3C7", "accent": "#D97706", "text": "#92400E"}
+BANNER_COLOURS = {"background": "#FEF3C7", "accent": "#D97706", "text": "#92400E",
+                  "button": "#FFFBEB", "button_hover": "#FDE68A"}
 REFRESH_INTERVAL_MS = 60_000  # re-check overdue tasks every minute (the day can change while open)
 TABLE_COLUMNS = ("title", "subject", "due", "priority", "status")
 ARROW_UP = "▲"
@@ -374,6 +375,16 @@ class TaskMateApp:
 
         style.configure("TSeparator", background=C["border"])
 
+        # Buttons inside the amber reminder banner: same colour family, readable text
+        style.configure("Banner.TButton", background=BANNER_COLOURS["button"],
+                        foreground=BANNER_COLOURS["text"], bordercolor=BANNER_COLOURS["accent"],
+                        lightcolor=BANNER_COLOURS["button"], darkcolor=BANNER_COLOURS["accent"],
+                        font=(FONT_FAMILY, 9, "bold"), padding=(12, 4))
+        style.map("Banner.TButton",
+                  background=[("pressed", BANNER_COLOURS["accent"]),
+                              ("active", BANNER_COLOURS["button_hover"])],
+                  foreground=[("pressed", "white")])
+
     # ----- Layout --------------------------------------------------------
     def build_ui(self):
         """(Re)build every widget using the current language and direction.
@@ -440,9 +451,9 @@ class TaskMateApp:
         self.banner_text = tk.Label(self.banner, bg=BANNER_COLOURS["background"],
                                     fg=BANNER_COLOURS["text"], font=(FONT_FAMILY, 10, "bold"))
         self.banner_text.pack(side=start_side(), padx=(12, 0))
-        ttk.Button(self.banner, text=t("reminder_hide"),
+        ttk.Button(self.banner, text=t("reminder_hide"), style="Banner.TButton",
                    command=self._dismiss_reminders).pack(side=end_side(), padx=(8, 0))
-        ttk.Button(self.banner, text=t("reminder_show"),
+        ttk.Button(self.banner, text=t("reminder_show"), style="Banner.TButton",
                    command=lambda: self.notebook.select(self.tasks_tab)).pack(side=end_side())
 
     def _build_header(self):
