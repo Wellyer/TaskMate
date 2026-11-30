@@ -27,6 +27,7 @@ from task_manager import (
     TaskValidationError,
     validate_task_fields,
 )
+from hijri import format_hijri
 from views import CalendarView, StatisticsView
 
 WINDOW_SIZE = "1120x720"
@@ -456,7 +457,8 @@ class TaskMateApp:
 
         right = tk.Frame(header, bg=COLORS["header"])
         right.pack(side=end_side())
-        tk.Label(right, text=date.today().isoformat(), bg=COLORS["header_pill"],
+        today_text = f"{date.today().isoformat()}  ·  {format_hijri(date.today(), i18n.get_language())}"
+        tk.Label(right, text=today_text, bg=COLORS["header_pill"],
                  fg=COLORS["header_text"], font=(FONT_FAMILY, 9), padx=12, pady=5).pack(
             side=end_side(), padx=(16, 0))
 

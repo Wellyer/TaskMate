@@ -158,6 +158,7 @@ TRANSLATIONS = {
         "stats_weekly": "Tasks completed per week (last 8 weeks)",
         "stats_no_data": "Add tasks to see your progress here.",
         "stats_no_subject": "No subject",
+        "stats_streak": "Streak: {days} day(s) in a row with a completed task",
     },
     "ar": {
         # Window and header
@@ -300,6 +301,7 @@ TRANSLATIONS = {
         "stats_weekly": "المهام المكتملة كل أسبوع (آخر 8 أسابيع)",
         "stats_no_data": "أضف مهاماً لترى تقدمك هنا.",
         "stats_no_subject": "بدون مادة",
+        "stats_streak": "سلسلة الإنجاز: {days} يوم متتالٍ بمهمة مكتملة",
     },
 }
 

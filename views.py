@@ -10,6 +10,7 @@ import tkinter as tk
 from datetime import date, timedelta
 from tkinter import ttk
 
+from hijri import format_hijri, hijri_month_label
 import i18n
 from i18n import t
 
@@ -123,7 +124,11 @@ class CalendarView(ttk.Frame):
         """Redraw the grid, the title and the list for the selected day or week."""
         self.today = date.today()
         if self.view_mode == "month":
-            self.title_label.config(text=f"{i18n.month_name(self.shown_month.month)} {self.shown_month.year}")
+            last_day = date(self.shown_month.year, self.shown_month.month,
+                            calendar.monthrange(self.shown_month.year, self.shown_month.month)[1])
+            hijri = hijri_range(self.shown_month, last_day, i18n.get_language())
+            self.title_label.config(
+                text=f"{i18n.month_name(self.shown_month.month)} {self.shown_month.year}  ·  {hijri}")
             self._draw_month()
         else:
             week_start = self._week_start(self.selected_day)
@@ -218,7 +223,8 @@ class CalendarView(ttk.Frame):
 
     def _draw_side_list(self):
         day = self.selected_day
-        self.side_title.config(text=t("cal_day_title", date=day.isoformat()))
+        self.side_title.config(text=t("cal_day_title", date=day.isoformat())
+                               + "  ·  " + format_hijri(day, i18n.get_language()))
         self.side_list.delete(*self.side_list.get_children())
         tasks = self.manager.tasks_due_between(day, day, include_completed=True)
         for task in tasks:
@@ -272,6 +278,9 @@ class StatisticsView(ttk.Frame):
             c.create_rectangle(left, bar_top, filled, bar_top + 22, fill=PRIMARY, outline="")
         c.create_text(left, bar_top + 40, anchor="nw", fill=MUTED, font=(FONT, 10),
                       text=t("stats_summary", done=completed, total=total, percent=percent))
+        streak = self.manager.current_streak(date.today())
+        c.create_text(left, bar_top + 62, anchor="nw", fill=SUCCESS if streak else MUTED,
+                      font=(FONT, 10, "bold"), text=t("stats_streak", days=streak))
 
     def _draw_subjects(self, left, right, top, height):
         c = self.canvas
@@ -329,3 +338,10 @@ class StatisticsView(ttk.Frame):
                               fill=TEXT, font=(FONT, 9, "bold"))
             c.create_text(x + bar_width / 2, baseline + 12, text=week_start.strftime("%d/%m"),
                           fill=MUTED, font=(FONT, 8))
+
+
+def hijri_range(start, end, language):
+    """Hijri month name(s) covering the dates from start to end, e.g. 'Safar 1448 / Rabi al-Awwal 1448'."""
+    first = hijri_month_label(start, language)
+    last = hijri_month_label(end, language)
+    return first if first == last else f"{first} / {last}"

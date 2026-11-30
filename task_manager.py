@@ -342,6 +342,18 @@ class TaskManager:
                 counts[week_start] += 1
         return [(start, counts[start]) for start in starts]
 
+    def current_streak(self, today=None):
+        """Days in a row, ending today (or yesterday), that had at least one task completed."""
+        today = today or date.today()
+        done_days = {date.fromisoformat(task.completed_on) for task in self.tasks if task.completed_on}
+        # A streak still counts if today is not finished yet
+        day = today if today in done_days else today - timedelta(days=1)
+        streak = 0
+        while day in done_days:
+            streak += 1
+            day -= timedelta(days=1)
+        return streak
+
     def completion_percentage(self):
         """Share of all tasks that are completed, as a whole number from 0 to 100."""
         if not self.tasks:

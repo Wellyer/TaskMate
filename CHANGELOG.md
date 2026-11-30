@@ -17,6 +17,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - Completion dates are stored with each task (`completed_on`) so progress can be charted.
 - Unit tests for reminders, calendar lookups, statistics, exports and backups.
 
+- Hijri (Islamic) dates next to Gregorian dates in the calendar and the header (calculated; may differ by a day or two from official dates).
+- Learning streak: the number of days in a row with at least one completed task, shown in Statistics.
+- Product plan in `docs/PRODUCT_PLAN.md`.
+
 ### Changed
 - `load_tasks` now returns the tasks and a notice (`storage.py`); the window uses that to show data warnings.
 - Language and reminder history are stored in `settings.json` next to the language setting.

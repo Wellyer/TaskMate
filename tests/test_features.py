@@ -115,6 +115,29 @@ class WeeklyCompletionTests(unittest.TestCase):
         self.assertTrue(all(start.weekday() == 6 for start, _count in weeks))
 
 
+class HijriAndStreakTests(unittest.TestCase):
+    def test_known_hijri_dates(self):
+        # Checked against published dates: 1 Ramadan 1447 and 1 Muharram 1446
+        from hijri import gregorian_to_hijri
+        self.assertEqual(gregorian_to_hijri(date(2026, 2, 18)), (1447, 9, 1))
+        self.assertEqual(gregorian_to_hijri(date(2024, 7, 7)), (1446, 1, 1))
+
+    def test_format_in_both_languages(self):
+        from hijri import format_hijri
+        self.assertEqual(format_hijri(date(2026, 2, 18), "en"), "1 Ramadan 1447 AH")
+        self.assertEqual(format_hijri(date(2026, 2, 18), "ar"), "1 رمضان 1447 هـ")
+
+    def test_streak_counts_consecutive_days_and_allows_today_unfinished(self):
+        manager = TaskManager()
+        for offset in (0, 1, 2, 4):          # days ending today, yesterday, two days ago, and a gap
+            task = manager.add_task(title=f"T{offset}", due_date="2026-12-01")
+            manager.complete_task(task.task_id, today=TODAY - timedelta(days=offset))
+        self.assertEqual(manager.current_streak(TODAY), 3)
+        # Nothing completed today yet: the streak still counts from yesterday
+        self.assertEqual(manager.current_streak(TODAY + timedelta(days=1)), 3)
+        self.assertEqual(TaskManager().current_streak(TODAY), 0)
+
+
 class ExportTests(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.mkdtemp(prefix="taskmate-export-")
