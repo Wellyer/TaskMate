@@ -11,8 +11,9 @@ In Arabic (rtl=True) every x position is mirrored, so the reading start is on th
 BAR_HEIGHT = 22
 SUBJECT_ROW = 26
 LABEL_WIDTH = 130
-MIN_CONTENT_HEIGHT = 760   # the chart never gets shorter than this; the view scrolls instead
 WEEK_CHART_HEIGHT = 240    # height of the bars area of the weekly chart
+EMPTY_HEIGHT = 300         # height used for the "no tasks yet" message
+SCROLL_MARGIN = 20         # space under the last item
 MIRROR_ANCHOR = {"nw": "ne", "w": "e", "sw": "se", "ne": "nw", "e": "w", "se": "sw",
                  "n": "n", "s": "s", "center": "center"}
 
@@ -40,7 +41,8 @@ def _title_height(lines):
 def layout_statistics(width, *, percent, completed, total, streak, subjects, weeks, rtl, texts):
     """Return (drawing_instructions, content_height) for the statistics view.
 
-    content_height is how tall the drawing is. The view scrolls when the window is shorter.
+    content_height is the bottom of the lowest item plus a small margin. The view uses it
+    as the scroll area, so scrolling to the bottom always reaches the last item.
     Every subject is drawn, so no data is hidden.
 
     subjects: list of (name, completed_count, pending_count) in any order.
@@ -68,9 +70,9 @@ def layout_statistics(width, *, percent, completed, total, streak, subjects, wee
         ops.append({"kind": "line", "x1": mx(x1), "y1": y1, "x2": mx(x2), "y2": y2, "role": role})
 
     if total == 0:
-        text(width // 2, MIN_CONTENT_HEIGHT // 2, texts["no_data"], anchor_value="center", size=12,
+        text(width // 2, EMPTY_HEIGHT // 2, texts["no_data"], anchor_value="center", size=12,
              role="muted")
-        return ops, MIN_CONTENT_HEIGHT
+        return ops, EMPTY_HEIGHT
 
     left, right = 30, width - 30
     middle = width // 2
@@ -111,7 +113,6 @@ def layout_statistics(width, *, percent, completed, total, streak, subjects, wee
     # ----- Subjects (left column, or right in Arabic) -----
     row_top = charts_top + title_height
     items = sorted(subjects, key=lambda item: -(item[1] + item[2]))
-    subjects_bottom = row_top + len(items) * SUBJECT_ROW + 6 + 15 + 6
     if items:
         bar_area = max(col_right - col_left - LABEL_WIDTH - 50, 50)
         biggest = max(done + pending for _name, done, pending in items)
@@ -135,7 +136,6 @@ def layout_statistics(width, *, percent, completed, total, streak, subjects, wee
     # ----- Weekly completions (right column, or left in Arabic) -----
     chart_top = charts_top + title_height
     baseline = chart_top + WEEK_CHART_HEIGHT
-    weeks_bottom = baseline + 30
     if weeks:
         biggest = max([count for _start, count in weeks] + [1])
         slot = (week_right - week_left) / len(weeks)
@@ -150,8 +150,20 @@ def layout_statistics(width, *, percent, completed, total, streak, subjects, wee
                      size=9, bold=True, role="body")
             text(x + bar_width / 2, baseline + 12, week_start.strftime("%d/%m"), anchor_value="n",
                  size=8, role="muted")
-    content_height = max(MIN_CONTENT_HEIGHT, int(max(subjects_bottom, weeks_bottom)) + 20)
-    return ops, content_height
+    return ops, content_bottom(ops) + SCROLL_MARGIN
+
+
+def content_bottom(ops):
+    """The lowest y coordinate of any drawn item (measured, not guessed)."""
+    bottoms = [0]
+    for op in ops:
+        if op["kind"] == "text":
+            bottoms.append(text_box(op)[3])
+        elif op["kind"] == "rect":
+            bottoms.append(max(op["y1"], op["y2"]))
+        elif op["kind"] == "line":
+            bottoms.append(max(op["y1"], op["y2"]))
+    return int(max(bottoms)) + 1
 
 
 def text_box(op):

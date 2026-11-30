@@ -127,6 +127,67 @@ def check_calendar_navigation(app):
     print("calendar navigation checked: months and weeks move correctly")
 
 
+def check_statistics_scrolling(root, app, prefix):
+    """Scroll the statistics chart through its whole height and check that all of it can be seen.
+
+    This checks what the user sees, not only the scroll position:
+    - every drawn item is inside the visible area at some scroll position
+    - the lowest item is visible when scrolled to the bottom
+    - the scrollbar shows the same position as the chart
+    - the mouse wheel scrolls the chart
+    """
+    canvas = app.stats_view.canvas
+    scrollbar = app.stats_view.scrollbar
+    app.notebook.select(app.stats_view)
+    root.update()
+    items = [item for item in canvas.find_all() if canvas.bbox(item)]
+    assert items, "statistics chart drew nothing"
+
+    def visible_items():
+        top = canvas.canvasy(0)
+        bottom_edge = canvas.canvasy(canvas.winfo_height())
+        found = []
+        for item in items:
+            x1, y1, x2, y2 = canvas.bbox(item)
+            if y2 >= top and y1 <= bottom_edge:
+                found.append(item)
+        return found
+
+    seen = set()
+    stops = [(0.0, "top"), (0.5, "middle"), (1.0, "bottom")]
+    bottom_visible = []
+    for position, name in stops:
+        canvas.yview_moveto(position)
+        root.update()
+        first, _last = canvas.yview()
+        scroll_first, _scroll_last = scrollbar.get()
+        assert abs(scroll_first - first) < 0.01, "scrollbar does not follow the chart"
+        visible = visible_items()
+        seen.update(visible)
+        if name == "bottom":
+            bottom_visible = visible
+        screenshot(root, f"{prefix}-{name}")
+    missing = [canvas.itemcget(item, "text") if canvas.type(item) == "text" else canvas.type(item)
+               for item in items if item not in seen]
+    assert not missing, f"not visible at any scroll position: {missing[:8]}"
+    lowest = max(items, key=lambda item: canvas.bbox(item)[3])
+    assert lowest in bottom_visible, "the last item is not visible when scrolled to the bottom"
+    assert len(bottom_visible) >= 3, "the bottom of the chart is almost empty"
+
+    canvas.yview_moveto(0.0)
+    root.update()
+    first, last = canvas.yview()
+    if last - first < 1.0:  # only check the wheel when the chart really is taller than the window
+        canvas.event_generate("<Enter>")
+        root.update()
+        canvas.event_generate("<MouseWheel>", delta=-120)
+        root.update()
+        assert canvas.yview()[0] > 0, "the mouse wheel did not scroll the chart"
+        canvas.yview_moveto(0.0)
+        root.update()
+    print(f"statistics ({prefix}): all {len(items)} items reachable by scrolling; wheel and scrollbar checked")
+
+
 def main_check():
     temp_dir = tempfile.mkdtemp(prefix="taskmate-check-")
     data_file = os.path.join(temp_dir, "tasks.json")
@@ -165,25 +226,10 @@ def main_check():
         screenshot(root, "09-dropdown-status-arabic")
         close_dropdown(root, app.status_box)
 
-        # Small and large windows, to check the statistics layout
+        # Small window: the chart must scroll, and everything must be reachable
         root.geometry("940x600")
-        app.notebook.select(app.stats_view)
-        root.update()
-        screenshot(root, "11-statistics-arabic-small-window")
-        # The chart is taller than this window, so the view must scroll to reach the bottom
-        canvas = app.stats_view.canvas
-        first, last = canvas.yview()
-        if last - first < 1.0:
-            canvas.yview_moveto(1.0)
-            root.update()
-            moved_first, _moved_last = canvas.yview()
-            assert moved_first > first, "statistics view did not scroll to the bottom"
-            screenshot(root, "11b-statistics-arabic-small-window-scrolled-bottom")
-            print("statistics at 940x600: scrolled to the bottom and back")
-            canvas.yview_moveto(0.0)
-            root.update()
-        else:
-            print("statistics at 940x600 fit without scrolling")
+        check_statistics_scrolling(root, app, "11-statistics-arabic-small-window")
+        # Large window, to check the full layout
         root.geometry("1400x900")
         root.update()
         screenshot(root, "12-statistics-arabic-large-window")
@@ -198,6 +244,9 @@ def main_check():
         app.notebook.select(app.stats_view)
         root.update()
         screenshot(root, "14-statistics-english")
+        root.geometry("940x600")
+        check_statistics_scrolling(root, app, "15-statistics-english-small-window")
+        root.geometry("1120x720")
         app.notebook.select(app.tasks_tab)
         root.update()
         add_dialog = main.TaskDialog(root, i18n.t("dialog_add_title"))

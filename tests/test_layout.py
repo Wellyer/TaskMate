@@ -15,7 +15,7 @@ sys.path.insert(0, PROJECT_FOLDER)
 
 import calendar_nav  # noqa: E402
 import i18n  # noqa: E402
-from stats_layout import MIN_CONTENT_HEIGHT, layout_statistics, text_box  # noqa: E402
+from stats_layout import content_bottom, layout_statistics, text_box  # noqa: E402
 
 WIDTHS = [500, 640, 800, 940, 1120, 1400]
 
@@ -87,14 +87,30 @@ class StatisticsLayoutTests(unittest.TestCase):
         labels = [op["text"] for op in ops if op["kind"] == "text" and op["text"].startswith("Subject")]
         self.assertEqual(len(labels), 15)
 
-    def test_content_height_is_at_least_the_minimum_and_grows_with_subjects(self):
+    def test_content_height_covers_every_item_with_little_space_left(self):
+        """The scroll area must end where the drawing ends, not far below it."""
+        for language in ("en", "ar"):
+            texts = texts_for(language)
+            for rtl in (False, True):
+                for name, subjects, weeks, percent, streak in scenarios():
+                    total = sum(done + pending for _n, done, pending in subjects)
+                    for width in WIDTHS:
+                        ops, content_height = layout_statistics(
+                            width, percent=percent, completed=round(total * percent / 100), total=total,
+                            streak=streak, subjects=subjects, weeks=weeks, rtl=rtl, texts=texts)
+                        lowest = content_bottom(ops)
+                        label = f"{language} rtl={rtl} {name} {width}"
+                        self.assertGreaterEqual(content_height, lowest, label)
+                        self.assertLessEqual(content_height - lowest, 25, label)
+
+    def test_short_data_gives_a_short_chart(self):
         texts = texts_for("en")
         _ops, short = layout_statistics(900, percent=0, completed=0, total=1, streak=0,
                                         subjects=[("a", 0, 1)], weeks=[], rtl=False, texts=texts)
         _ops, tall = layout_statistics(900, percent=0, completed=0, total=1, streak=0,
                                        subjects=[(f"s{i}", 0, 1) for i in range(40)], weeks=[],
                                        rtl=False, texts=texts)
-        self.assertEqual(short, MIN_CONTENT_HEIGHT)
+        self.assertLess(short, 500)
         self.assertGreater(tall, short)
 
     def test_english_layout_has_no_overlaps(self):

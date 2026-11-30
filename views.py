@@ -305,7 +305,6 @@ class StatisticsView(ttk.Frame):
             width, percent=self.manager.completion_percentage(), completed=completed,
             total=total, streak=self.manager.current_streak(today), subjects=subjects,
             weeks=self.manager.weekly_completions(today, weeks=8), rtl=i18n.is_rtl(), texts=texts)
-        canvas.configure(scrollregion=(0, 0, width, content_height))
         for op in ops:
             colour = self.ROLE_COLOURS.get(op["role"], TEXT)
             if op["kind"] == "text":
@@ -315,6 +314,12 @@ class StatisticsView(ttk.Frame):
                 canvas.create_rectangle(op["x1"], op["y1"], op["x2"], op["y2"], fill=colour, outline="")
             elif op["kind"] == "line":
                 canvas.create_line(op["x1"], op["y1"], op["x2"], op["y2"], fill=colour)
+        # Scroll area = the real extent of everything drawn (Tk measures the text),
+        # never less than the layout's estimate, so the bottom is always reachable
+        canvas.update_idletasks()
+        bbox = canvas.bbox("all")
+        bottom = max(content_height, bbox[3] + 20 if bbox else 0)
+        canvas.configure(scrollregion=(0, 0, width, bottom))
 
 
 def hijri_range(start, end, language):
