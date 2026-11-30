@@ -45,6 +45,7 @@ COLORS = {
 FONT_FAMILY = "Segoe UI"  # Standard Windows font (supports Arabic); Tk falls back elsewhere
 
 FILTER_ALL = "All"  # internal value meaning "no filter"
+REFRESH_INTERVAL_MS = 60_000  # re-check overdue tasks every minute (the day can change while open)
 TABLE_COLUMNS = ("title", "subject", "due", "priority", "status")
 ARROW_UP = "▲"
 ARROW_DOWN = "▼"
@@ -261,7 +262,8 @@ class TaskMateApp:
         # Refresh the list whenever the search text changes
         self.search_var.trace_add("write", lambda *args: self.show_tasks())
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
-        self.show_tasks()
+        self._refresh_job = None
+        self._refresh_overdue()
 
         if load_notice:
             messagebox.showwarning(t("title_data_warning"), notice_text(load_notice),
@@ -656,9 +658,23 @@ class TaskMateApp:
             self.tree.selection_set(item_id)
             self.tree.see(item_id)
 
+    def _refresh_overdue(self):
+        """Redraw the list and dashboard, then check again in a minute.
+
+        Overdue status depends on today's date, so the list must be refreshed
+        even when the user does nothing.
+        """
+        self.show_tasks()
+        self._refresh_job = self.root.after(REFRESH_INTERVAL_MS, self._refresh_overdue)
+
     def on_close(self):
-        """Save once more before closing the window."""
-        self.save_tasks()
+        """Save once more before closing. If saving fails, keep the window open
+        so the user does not lose changes."""
+        if not self.save_tasks():
+            messagebox.showwarning(t("title_save_failed"), t("msg_close_blocked"), parent=self.root)
+            return
+        if self._refresh_job is not None:
+            self.root.after_cancel(self._refresh_job)
         self.root.destroy()
 
 

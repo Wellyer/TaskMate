@@ -13,6 +13,9 @@ the saved data.
 LANGUAGES = {"en": "English", "ar": "العربية"}
 DEFAULT_LANGUAGE = "en"
 
+# Languages written right-to-left. Add a code here when adding such a language.
+RIGHT_TO_LEFT_LANGUAGES = {"ar"}
+
 TRANSLATIONS = {
     "en": {
         # Window and header
@@ -78,6 +81,7 @@ TRANSLATIONS = {
         "title_invalid_input": "Invalid input",
         "title_save_failed": "Save failed",
         "msg_save_failed": "TaskMate could not save your tasks.\n\n{error}",
+        "msg_close_blocked": "Your latest changes could not be saved, so TaskMate will stay open. Fix the problem (for example, close other programs that use tasks.json) and try closing again.",
         "title_delete": "Delete task",
         "msg_delete_confirm": "Delete the task '{title}'?\n\nThis cannot be undone.",
         "title_data_warning": "Data warning",
@@ -166,6 +170,7 @@ TRANSLATIONS = {
         "title_invalid_input": "إدخال غير صحيح",
         "title_save_failed": "فشل الحفظ",
         "msg_save_failed": "تعذر على TaskMate حفظ مهامك.\n\n{error}",
+        "msg_close_blocked": "تعذر حفظ آخر التغييرات، لذلك ستبقى نافذة TaskMate مفتوحة. عالج المشكلة (مثلاً أغلق البرامج الأخرى التي تستخدم tasks.json) ثم حاول الإغلاق مرة أخرى.",
         "title_delete": "حذف المهمة",
         "msg_delete_confirm": "هل تريد حذف المهمة '{title}'؟\n\nلا يمكن التراجع عن هذا الإجراء.",
         "title_data_warning": "تنبيه البيانات",
@@ -208,7 +213,7 @@ def get_language():
 
 def is_rtl():
     """True when the current language is written right-to-left."""
-    return _current_language == "ar"
+    return _current_language in RIGHT_TO_LEFT_LANGUAGES
 
 
 def t(key, **params):

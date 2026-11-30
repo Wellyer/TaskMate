@@ -49,14 +49,20 @@ def get_settings_path():
     return _project_file(SETTINGS_FILE_NAME)
 
 
-def _timestamp():
-    return datetime.now().strftime("%Y%m%d-%H%M%S")
-
-
 def _backup_name(file_path, label):
-    """Build a backup name such as tasks.corrupt-20261115-101500.json."""
+    """Build a unique backup name such as tasks.corrupt-20261115-101500-123456.json.
+
+    Microseconds are included, and a counter is added if the name is still
+    taken, so an earlier backup is never overwritten.
+    """
     root, extension = os.path.splitext(file_path)
-    return f"{root}.{label}-{_timestamp()}{extension}"
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    candidate = f"{root}.{label}-{stamp}{extension}"
+    counter = 1
+    while os.path.exists(candidate):
+        candidate = f"{root}.{label}-{stamp}-{counter}{extension}"
+        counter += 1
+    return candidate
 
 
 def _move_corrupted_file(file_path):
