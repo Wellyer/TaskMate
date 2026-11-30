@@ -428,7 +428,7 @@ Every push to `main` and every pull request runs the workflow in
 
 | Job | Runs on | What it checks |
 |---|---|---|
-| Unit tests | Windows and Linux, Python 3.9 and 3.12 | All 36 tests pass |
+| Unit tests | Windows (Python 3.9, 3.12) and Linux (Python 3.10, 3.12) | All 36 tests pass |
 | Window start-up | Windows, Python 3.12 | The real Tkinter window opens and rebuilds in English and Arabic |
 
 Check the latest result on the [Actions page](https://github.com/Wellyer/TaskMate/actions).

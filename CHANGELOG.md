@@ -8,7 +8,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Continuous integration on GitHub Actions: unit tests on Windows and Linux
-  (Python 3.9 and 3.12) and a start-up check of the Tkinter window in English and Arabic.
+  (Windows: Python 3.9 and 3.12; Linux: Python 3.10 and 3.12) and a start-up check of the Tkinter window in English and Arabic.
 - `LICENSE` (MIT), `CONTRIBUTING.md`, this changelog, and issue and pull request templates.
 - A complete README with usage guide, data-safety details, troubleshooting and an Arabic summary.
 

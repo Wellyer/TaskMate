@@ -18,8 +18,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
-        python-version: ["3.9", "3.12"]
+        include:
+          - os: windows-latest
+            python-version: "3.9"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.12"
     steps:
       - uses: actions/checkout@v4
 
@@ -41,17 +48,4 @@ jobs:
           python-version: "3.12"
 
       - name: Open the window in English and Arabic, then close it
-        shell: python
-        run: |
-          import tkinter as tk
-          import main
-
-          root = tk.Tk()
-          app = main.TaskMateApp(root)   # builds every widget
-          root.update()
-          app.change_language("ar")      # rebuilds the window in Arabic
-          root.update()
-          app.change_language("en")
-          root.update()
-          root.destroy()
-          print("TaskMate window started and rebuilt in both languages.")
+        run: python tests/gui_check.py
