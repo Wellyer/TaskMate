@@ -151,16 +151,22 @@ class CalendarView(ttk.Frame):
         self._clear_grid()
         for column, name in enumerate(i18n.weekday_short_names()):
             tk.Label(self.grid_frame, text=name, bg=PRIMARY_LIGHT, fg=PRIMARY_DARK,
-                     font=(FONT, 10, "bold"), pady=6).grid(row=0, column=column, sticky="nsew")
+                     font=(FONT, 10, "bold"), pady=6).grid(
+                row=0, column=self._grid_column(column), sticky="nsew")
         calendar_grid = calendar.Calendar(firstweekday=CALENDAR_FIRST_WEEKDAY)
         weeks = calendar_grid.monthdatescalendar(self.shown_month.year, self.shown_month.month)
         for row, week in enumerate(weeks, start=1):
             for column, day in enumerate(week):
-                self._draw_day_cell(row, column, day)
+                self._draw_day_cell(row, self._grid_column(column), day)
         for column in range(7):
             self.grid_frame.columnconfigure(column, weight=1, uniform="days")
         for row in range(len(weeks) + 1):
             self.grid_frame.rowconfigure(row, weight=1, uniform="rows")
+
+    @staticmethod
+    def _grid_column(column):
+        """Arabic reads right to left, so the first weekday goes on the right."""
+        return 6 - column if i18n.is_rtl() else column
 
     def _draw_day_cell(self, row, column, day):
         in_month = day.month == self.shown_month.month
@@ -273,9 +279,12 @@ class StatisticsView(ttk.Frame):
                       font=(FONT, 12, "bold"))
         bar_top = top + 26
         c.create_rectangle(left, bar_top, right, bar_top + 22, fill=PRIMARY_LIGHT, outline="")
-        filled = left + (right - left) * percent / 100
-        if filled > left:
-            c.create_rectangle(left, bar_top, filled, bar_top + 22, fill=PRIMARY, outline="")
+        span = (right - left) * percent / 100
+        if i18n.is_rtl():  # progress grows from the right in Arabic
+            if span > 0:
+                c.create_rectangle(right - span, bar_top, right, bar_top + 22, fill=PRIMARY, outline="")
+        elif span > 0:
+            c.create_rectangle(left, bar_top, left + span, bar_top + 22, fill=PRIMARY, outline="")
         c.create_text(left, bar_top + 40, anchor="nw", fill=MUTED, font=(FONT, 10),
                       text=t("stats_summary", done=completed, total=total, percent=percent))
         streak = self.manager.current_streak(date.today())

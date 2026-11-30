@@ -415,15 +415,17 @@ class TaskMateApp:
         self.notebook.pack(fill="both", expand=True, padx=20, pady=(4, 6))
 
         self.tasks_tab = ttk.Frame(self.notebook)
-        self.notebook.add(self.tasks_tab, text=t("tab_tasks"))
         self._build_toolbar()
         self._build_task_table()
         self._build_action_bar()
-
         self.calendar_view = CalendarView(self.notebook, self.manager)
-        self.notebook.add(self.calendar_view, text=t("tab_calendar"))
         self.stats_view = StatisticsView(self.notebook, self.manager)
-        self.notebook.add(self.stats_view, text=t("tab_statistics"))
+
+        # In Arabic the first tab sits on the right
+        tabs = [(self.tasks_tab, "tab_tasks"), (self.calendar_view, "tab_calendar"),
+                (self.stats_view, "tab_statistics")]
+        for tab, key in (reversed(tabs) if i18n.is_rtl() else tabs):
+            self.notebook.add(tab, text=t(key))
 
         self.notebook.bind("<<NotebookTabChanged>>", lambda event: self._update_calendar_and_stats())
 
@@ -485,7 +487,9 @@ class TaskMateApp:
             ("completed", "stat_completed", COLORS["success"]),
             ("overdue", "stat_overdue", COLORS["danger"]),
         ]
-        for column_index, (key, caption_key, colour) in enumerate(cards):
+        for order, (key, caption_key, colour) in enumerate(cards):
+            # In Arabic the first card goes on the right
+            column_index = len(cards) - 1 - order if i18n.is_rtl() else order
             card = tk.Frame(dashboard, bg=COLORS["card"], highlightthickness=1,
                             highlightbackground=COLORS["border"])
             card.grid(row=0, column=column_index, sticky="nsew",
