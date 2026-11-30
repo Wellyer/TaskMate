@@ -13,8 +13,10 @@ Run from the project folder with:  python tests/gui_check.py
 
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import tkinter as tk
 from datetime import date, timedelta
 
@@ -57,6 +59,41 @@ def check_exports(temp_dir, manager):
     print("export files written (CSV, Excel, PDF)")
 
 
+def screenshot(root, name):
+    """Save a PNG of the window when TASKMATE_SCREENSHOT_DIR is set (Windows only).
+
+    Used by CI so the window can be looked at after the run. Failures are
+    reported but never fail the check.
+    """
+    folder = os.environ.get("TASKMATE_SCREENSHOT_DIR")
+    if not folder:
+        return
+    try:
+        os.makedirs(folder, exist_ok=True)
+        root.lift()
+        root.attributes("-topmost", True)
+        for _ in range(10):
+            root.update()
+            time.sleep(0.1)
+        x, y = root.winfo_rootx(), root.winfo_rooty()
+        width, height = root.winfo_width(), root.winfo_height()
+        target = os.path.join(folder, name + ".png")
+        script = (
+            "Add-Type -AssemblyName System.Drawing; "
+            f"$b = New-Object System.Drawing.Bitmap {width}, {height}; "
+            "$g = [System.Drawing.Graphics]::FromImage($b); "
+            f"$g.CopyFromScreen({x}, {y}, 0, 0, $b.Size); "
+            f"$b.Save('{target}', [System.Drawing.Imaging.ImageFormat]::Png)"
+        )
+        subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                       timeout=60, check=False)
+        root.attributes("-topmost", False)
+        print(f"screenshot saved: {target}" if os.path.exists(target)
+              else f"screenshot not saved: {name}")
+    except Exception as error:  # the screenshot is only a convenience
+        print(f"screenshot failed for {name}: {error}")
+
+
 def main_check():
     temp_dir = tempfile.mkdtemp(prefix="taskmate-check-")
     data_file = os.path.join(temp_dir, "tasks.json")
@@ -74,12 +111,16 @@ def main_check():
         root.update()
         app.change_language("ar")          # rebuilds the window in Arabic
         root.update()
+        screenshot(root, "01-tasks-arabic")
         app.notebook.select(app.calendar_view)
         root.update()
+        screenshot(root, "02-calendar-arabic")
         app.notebook.select(app.stats_view)
         root.update()
+        screenshot(root, "03-statistics-arabic")
         app.change_language("en")
         root.update()
+        screenshot(root, "04-tasks-english")
         print("window built in English and Arabic; calendar and statistics drawn")
 
         check_exports(temp_dir, manager)
