@@ -10,7 +10,7 @@
   <img alt="GUI" src="https://img.shields.io/badge/GUI-Tkinter-1565C0">
   <img alt="Storage" src="https://img.shields.io/badge/Storage-JSON-1565C0">
   <img alt="Dependencies" src="https://img.shields.io/badge/dependencies-none-2E7D32">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-36%20unittest-2E7D32">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-40%20unittest-2E7D32">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-1565C0">
   <a href="https://github.com/Wellyer/TaskMate/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Wellyer/TaskMate/actions/workflows/ci.yml/badge.svg"></a>
 </p>
@@ -309,7 +309,9 @@ TaskMate/
 ├── storage.py           # Safe loading and saving of tasks.json and settings.json, backups
 ├── i18n.py              # English and Arabic text, language switching
 ├── tests/
-│   └── test_taskmate.py # 36 unit tests (logic, storage, translations)
+│   └── test_taskmate.py # 40 unit tests (logic, storage, translations, regressions)
+├── docs/
+│   └── README.ar.md     # Full guide in Arabic
 ├── .github/
 │   ├── workflows/ci.yml # Automated tests and window start-up check
 │   ├── ISSUE_TEMPLATE/  # Bug, feature and translation forms
@@ -366,7 +368,7 @@ window, so they run anywhere Python runs:
 python -m unittest discover -s tests -v
 ```
 
-Expected result: `Ran 36 tests ... OK`.
+Expected result: `Ran 40 tests ... OK`.
 
 What the tests cover:
 
@@ -428,7 +430,7 @@ Every push to `main` and every pull request runs the workflow in
 
 | Job | Runs on | What it checks |
 |---|---|---|
-| Unit tests | Windows (Python 3.9, 3.12) and Linux (Python 3.10, 3.12) | All 36 tests pass |
+| Unit tests | Windows (Python 3.9, 3.12) and Linux (Python 3.10, 3.12) | All 40 tests pass |
 | Window start-up | Windows, Python 3.12 | The real Tkinter window opens and rebuilds in English and Arabic |
 
 Check the latest result on the [Actions page](https://github.com/Wellyer/TaskMate/actions).
@@ -452,6 +454,8 @@ license notice is kept.
 ---
 
 ## Arabic Summary (ملخص بالعربية)
+
+> **الشرح الكامل بالعربية:** [docs/README.ar.md](docs/README.ar.md)، يشرح المشروع والتثبيت والاستخدام والملفات والكود وحل المشاكل.
 
 **TaskMate** تطبيق سطح مكتب بسيط لتنظيم الواجبات والمشاريع والاختبارات والمهام اليومية.
 مكتوب بلغة Python باستخدام مكتبة Tkinter فقط، ويحفظ البيانات في ملف JSON محلي، بدون إنترنت أو قاعدة بيانات.

@@ -50,6 +50,18 @@ def parse_due_date(text):
         raise TaskValidationError("err_due_invalid", value=cleaned)
 
 
+def _match_choice(value, choices):
+    """Return the matching choice ignoring letter case, e.g. 'high' -> 'High'.
+
+    If nothing matches, the original value is returned so validation rejects it.
+    """
+    text = str(value).strip().lower()
+    for choice in choices:
+        if choice.lower() == text:
+            return choice
+    return value
+
+
 def validate_task_fields(title, description="", subject="", due_date="",
                          priority="Medium", status="Pending"):
     """Check all task fields and return a cleaned dictionary.
@@ -70,7 +82,8 @@ def validate_task_fields(title, description="", subject="", due_date="",
     if len(clean_description) > MAX_DESCRIPTION_LENGTH:
         raise TaskValidationError("err_description_long", max=MAX_DESCRIPTION_LENGTH)
 
-    parse_due_date(clean_due)  # raises if the date is invalid
+    # Raises if the date is invalid; store it in one standard form (e.g. 2026-01-05)
+    clean_due = parse_due_date(clean_due).isoformat()
 
     if priority not in PRIORITIES:
         raise TaskValidationError("err_priority")
@@ -141,8 +154,8 @@ class Task:
             description=data.get("description", ""),
             subject=data.get("subject", ""),
             due_date=data.get("due_date", ""),
-            priority=data.get("priority", "Medium"),
-            status=data.get("status", "Pending"),
+            priority=_match_choice(data.get("priority", "Medium"), PRIORITIES),
+            status=_match_choice(data.get("status", "Pending"), STATUSES),
         )
         return cls(task_id=task_id, **cleaned)
 

@@ -266,6 +266,51 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(os.listdir(self.temp_dir.name), ["tasks.json"])
 
 
+class RegressionTests(unittest.TestCase):
+    """Tests for bugs fixed in version 1.0.1."""
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.data_file = os.path.join(self.temp_dir.name, "tasks.json")
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_two_damaged_loads_keep_both_backups(self):
+        # Previously both backups could get the same name and the first was overwritten
+        for content in ("{broken one", "{broken two"):
+            with open(self.data_file, "w", encoding="utf-8") as handle:
+                handle.write(content)
+            storage.load_tasks(self.data_file)
+        backups = sorted(name for name in os.listdir(self.temp_dir.name) if ".corrupt-" in name)
+        self.assertEqual(len(backups), 2)
+        contents = set()
+        for name in backups:
+            with open(os.path.join(self.temp_dir.name, name), encoding="utf-8") as handle:
+                contents.add(handle.read())
+        self.assertEqual(contents, {"{broken one", "{broken two"})
+
+    def test_non_padded_date_is_stored_in_standard_form(self):
+        # Previously '2026-1-5' was accepted and then displayed unformatted
+        task = TaskManager().add_task(title="Essay", due_date="2026-1-5")
+        self.assertEqual(task.due_date, "2026-01-05")
+
+    def test_priority_and_status_accept_any_letter_case_when_loading(self):
+        entry = {"id": 1, "title": "Quiz", "description": "", "subject": "",
+                 "due_date": "2026-12-01", "priority": "high", "status": "COMPLETED"}
+        with open(self.data_file, "w", encoding="utf-8") as handle:
+            json.dump({"tasks": [entry]}, handle)
+        tasks, warning = storage.load_tasks(self.data_file)
+        self.assertIsNone(warning)
+        self.assertEqual(tasks[0].priority, "High")
+        self.assertEqual(tasks[0].status, "Completed")
+
+    def test_unknown_priority_is_still_rejected_when_loading(self):
+        with self.assertRaises(TaskValidationError):
+            Task.from_dict({"id": 1, "title": "X", "due_date": "2026-12-01",
+                            "priority": "urgent", "status": "Pending"})
+
+
 class TranslationTests(unittest.TestCase):
 
     def tearDown(self):
