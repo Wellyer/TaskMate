@@ -74,6 +74,12 @@ TaskMate is built as a school project, so the code is kept small and readable:
 | **Confirmation** | Deleting a task asks for confirmation first. |
 | **Languages** | Full **English** and **Arabic (العربية)** interface, with right-to-left layout for Arabic. |
 | **Automatic saving** | Every add, edit, delete and status change is written to `tasks.json` at once. |
+| **Tabs** | **Tasks** (list and editing), **Calendar** (monthly and weekly views), and **Statistics** (progress charts). |
+| **Reminders** | A banner lists tasks that are due today, tomorrow or overdue. A pop-up appears once per day for each of them. |
+| **Calendar** | Monthly grid with a count per day, a weekly list (weeks start on Sunday), and a list for the selected day. |
+| **Statistics** | Overall progress bar, bars per subject, and completed tasks per week for the last 8 weeks. |
+| **Export** | Save all tasks as **CSV**, **Excel (.xlsx)** or **PDF** from the *Tools* menu. |
+| **Backup and restore** | *Tools → Backup* creates a ZIP file in the `backups` folder. *Tools → Restore* replaces your tasks from a chosen backup (the current data is backed up first). |
 | **Safe data handling** | Missing files start an empty list; damaged files are backed up instead of crashing the app. |
 
 ## Screens at a Glance
@@ -256,7 +262,8 @@ translate each value, and add the language code to `LANGUAGES`.
 | File | Purpose | Created by |
 |---|---|---|
 | `tasks.json` | All your tasks | Shipped with the project; updated by the app |
-| `settings.json` | Chosen interface language | Created when you change the language |
+| `settings.json` | Chosen interface language and reminder history | Created when you change the language or a reminder is shown |
+| `backups/taskmate-*.zip` | Backups made from *Tools → Backup* (tasks and settings) | Created by the app; folder is ignored by Git |
 | `tasks.corrupt-<date-time>.json` | Backup of a damaged `tasks.json` | Created only if the file cannot be read |
 | `tasks.invalid-backup-<date-time>.json` | Copy of `tasks.json` before invalid entries are dropped | Created only if some entries are invalid |
 

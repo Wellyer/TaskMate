@@ -48,4 +48,14 @@ jobs:
           python-version: "3.12"
 
       - name: Open the window in English and Arabic, then close it
+        env:
+          TASKMATE_SCREENSHOT_DIR: ${{ github.workspace }}\screenshots
         run: python tests/gui_check.py
+
+      - name: Upload window screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: window-screenshots
+          path: screenshots/
+          if-no-files-found: warn

@@ -7,7 +7,8 @@ tasks.json looks like this:
         "tasks": [ {"id": 1, "title": "...", ...}, ... ]
     }
 
-settings.json stores the chosen interface language, e.g. {"language": "ar"}.
+settings.json stores small preferences, for example:
+    {"language": "ar", "reminded": {"3|2026-11-15": true}}
 
 Saving is done safely: data is first written to a temporary file and then
 moved over the real file, so a crash in the middle of saving cannot wipe
@@ -49,6 +50,10 @@ def get_settings_path():
     return _project_file(SETTINGS_FILE_NAME)
 
 
+def _timestamp():
+    return datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+
+
 def _backup_name(file_path, label):
     """Build a unique backup name such as tasks.corrupt-20261115-101500-123456.json.
 
@@ -56,7 +61,7 @@ def _backup_name(file_path, label):
     taken, so an earlier backup is never overwritten.
     """
     root, extension = os.path.splitext(file_path)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    stamp = _timestamp()
     candidate = f"{root}.{label}-{stamp}{extension}"
     counter = 1
     while os.path.exists(candidate):
@@ -88,6 +93,44 @@ def _copy_original_file(file_path):
         return None
 
 
+def parse_tasks_text(content):
+    """Turn the text of a tasks file into tasks. Never raises for bad content.
+
+    Returns (tasks, problem) where problem is None or a tuple
+    (key, params) describing what was wrong. Whole-file problems return no
+    tasks; skipped entries are reported with the count of skipped entries.
+    """
+    if not content.strip():
+        return [], None
+
+    try:
+        raw_data = json.loads(content)
+    except json.JSONDecodeError as error:
+        return [], ("warn_invalid_json", {"error": error})
+
+    # Accept the normal {"tasks": [...]} format, or a plain list
+    if isinstance(raw_data, dict):
+        task_entries = raw_data.get("tasks")
+    elif isinstance(raw_data, list):
+        task_entries = raw_data
+    else:
+        task_entries = None
+    if not isinstance(task_entries, list):
+        return [], ("warn_bad_structure", {})
+
+    tasks = []
+    skipped_count = 0
+    for entry in task_entries:
+        try:
+            tasks.append(Task.from_dict(entry))
+        except (ValueError, TypeError, KeyError):
+            # Skip only the broken entry; keep the rest of the tasks
+            skipped_count += 1
+    if skipped_count:
+        return tasks, ("warn_skipped_tasks", {"count": skipped_count})
+    return tasks, None
+
+
 def load_tasks(file_path=None):
     """Read the tasks from the JSON file.
 
@@ -109,42 +152,19 @@ def load_tasks(file_path=None):
     except (OSError, UnicodeDecodeError) as error:
         return [], Notice("warn_open_failed", {"error": error})
 
-    # An empty file is treated as "no tasks yet"
-    if not content.strip():
-        return [], None
+    tasks, problem = parse_tasks_text(content)
+    if problem is None:
+        return tasks, None
 
-    try:
-        raw_data = json.loads(content)
-    except json.JSONDecodeError as error:
-        return [], _damaged_file_notice(file_path, "warn_invalid_json", {"error": error})
+    key, params = problem
+    if key in ("warn_invalid_json", "warn_bad_structure"):
+        # The whole file is unusable: move it aside so it is not overwritten
+        return [], _damaged_file_notice(file_path, key, params)
 
-    # Accept the normal {"tasks": [...]} format, or a plain list
-    if isinstance(raw_data, dict):
-        task_entries = raw_data.get("tasks")
-    elif isinstance(raw_data, list):
-        task_entries = raw_data
-    else:
-        task_entries = None
-
-    if not isinstance(task_entries, list):
-        return [], _damaged_file_notice(file_path, "warn_bad_structure", {})
-
-    tasks = []
-    skipped_count = 0
-    for entry in task_entries:
-        try:
-            tasks.append(Task.from_dict(entry))
-        except (ValueError, TypeError, KeyError):
-            # Skip only the broken entry; keep the rest of the tasks
-            skipped_count += 1
-
-    notice = None
-    if skipped_count:
-        # The next save rewrites the file without the invalid entries,
-        # so keep a copy of the original first.
-        copy_path = _copy_original_file(file_path) or file_path
-        notice = Notice("warn_skipped_tasks", {"count": skipped_count, "path": copy_path})
-    return tasks, notice
+    # Some entries were invalid: keep a copy of the original before the next save drops them
+    copy_path = _copy_original_file(file_path) or file_path
+    params = dict(params, path=copy_path)
+    return tasks, Notice(key, params)
 
 
 def _damaged_file_notice(file_path, key, params):
@@ -168,21 +188,37 @@ def save_tasks(tasks, file_path=None):
     _write_json_atomically(data, file_path)
 
 
-def load_language(file_path=None):
-    """Return the saved interface language, or the default if none is saved."""
+def load_settings(file_path=None):
+    """Return all saved settings as a dictionary (empty if missing or unreadable)."""
     file_path = file_path or get_settings_path()
     try:
         with open(file_path, "r", encoding="utf-8") as settings_file:
-            language = json.load(settings_file).get("language")
-    except (OSError, ValueError, AttributeError):
-        return DEFAULT_LANGUAGE
+            settings = json.load(settings_file)
+    except (OSError, ValueError):
+        return {}
+    return settings if isinstance(settings, dict) else {}
+
+
+def save_settings(settings, file_path=None):
+    """Write all settings. Raises OSError if the file cannot be written."""
+    file_path = file_path or get_settings_path()
+    _write_json_atomically(settings, file_path)
+
+
+def load_language(file_path=None):
+    """Return the saved interface language, or the default if none is saved."""
+    language = load_settings(file_path).get("language")
     return language if language in LANGUAGES else DEFAULT_LANGUAGE
 
 
 def save_language(language, file_path=None):
-    """Remember the interface language. Raises OSError if it cannot be written."""
-    file_path = file_path or get_settings_path()
-    _write_json_atomically({"language": language}, file_path)
+    """Remember the interface language, keeping the other settings.
+
+    Raises OSError if it cannot be written.
+    """
+    settings = load_settings(file_path)
+    settings["language"] = language
+    save_settings(settings, file_path)
 
 
 def _write_json_atomically(data, file_path):
