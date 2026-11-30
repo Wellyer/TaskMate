@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
 
-## [Unreleased]
+## [1.2.0] - 2026-11-15
 
 ### Added
 - Reminders for due and overdue tasks: a banner on the main window and a pop-up once per day.
@@ -24,6 +24,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 - `load_tasks` now returns the tasks and a notice (`storage.py`); the window uses that to show data warnings.
 - Language and reminder history are stored in `settings.json` next to the language setting.
+- Statistics tab scrolls vertically on small windows, so every subject and the weekly chart can be reached. The mouse wheel scrolls it while the pointer is over the chart.
+- Statistics: the progress summary and per-subject labels no longer overlap in Arabic.
+- Tests: layout checks for overlaps at several window widths, and a Windows check that scrolls the statistics and confirms every item becomes visible.
+
+## [Unreleased]
+
 
 ## [1.1.0] - 2026-11-15
 
