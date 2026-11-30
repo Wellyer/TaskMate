@@ -10,8 +10,9 @@ In Arabic (rtl=True) every x position is mirrored, so the reading start is on th
 
 BAR_HEIGHT = 22
 SUBJECT_ROW = 26
-MAX_SUBJECTS = 8
 LABEL_WIDTH = 130
+MIN_CONTENT_HEIGHT = 760   # the chart never gets shorter than this; the view scrolls instead
+WEEK_CHART_HEIGHT = 240    # height of the bars area of the weekly chart
 MIRROR_ANCHOR = {"nw": "ne", "w": "e", "sw": "se", "ne": "nw", "e": "w", "se": "sw",
                  "n": "n", "s": "s", "center": "center"}
 
@@ -36,9 +37,11 @@ def _title_height(lines):
     return sum(size * 1.6 for _text, size in lines) + 6
 
 
-def layout_statistics(width, height, *, percent, completed, total, streak, subjects, weeks,
-                      rtl, texts):
-    """Return the drawing instructions for the statistics view.
+def layout_statistics(width, *, percent, completed, total, streak, subjects, weeks, rtl, texts):
+    """Return (drawing_instructions, content_height) for the statistics view.
+
+    content_height is how tall the drawing is. The view scrolls when the window is shorter.
+    Every subject is drawn, so no data is hidden.
 
     subjects: list of (name, completed_count, pending_count) in any order.
     weeks: list of (week_start_date, count), oldest first.
@@ -65,8 +68,9 @@ def layout_statistics(width, height, *, percent, completed, total, streak, subje
         ops.append({"kind": "line", "x1": mx(x1), "y1": y1, "x2": mx(x2), "y2": y2, "role": role})
 
     if total == 0:
-        text(width // 2, height // 2, texts["no_data"], anchor_value="center", size=12, role="muted")
-        return ops
+        text(width // 2, MIN_CONTENT_HEIGHT // 2, texts["no_data"], anchor_value="center", size=12,
+             role="muted")
+        return ops, MIN_CONTENT_HEIGHT
 
     left, right = 30, width - 30
     middle = width // 2
@@ -106,10 +110,8 @@ def layout_statistics(width, height, *, percent, completed, total, streak, subje
 
     # ----- Subjects (left column, or right in Arabic) -----
     row_top = charts_top + title_height
-    items = sorted(subjects, key=lambda item: -(item[1] + item[2]))[:MAX_SUBJECTS]
-    # Leave room for the legend at the bottom; drop rows that would not fit
-    max_rows = max(0, int((height - 16 - 26 - row_top) // SUBJECT_ROW))
-    items = items[:max_rows]
+    items = sorted(subjects, key=lambda item: -(item[1] + item[2]))
+    subjects_bottom = row_top + len(items) * SUBJECT_ROW + 6 + 15 + 6
     if items:
         bar_area = max(col_right - col_left - LABEL_WIDTH - 50, 50)
         biggest = max(done + pending for _name, done, pending in items)
@@ -125,16 +127,16 @@ def layout_statistics(width, height, *, percent, completed, total, streak, subje
             text(x + 6, row_top + 9, str(done + pending), anchor_value="w", size=9, role="muted")
             row_top += SUBJECT_ROW
         legend_y = row_top + 6
-        if legend_y + 15 <= height:
-            rect(col_left, legend_y + 3, col_left + 12, legend_y + 15, "success")
-            text(col_left + 18, legend_y + 9, texts["completed"], anchor_value="w", size=9, role="muted")
-            rect(col_left + 120, legend_y + 3, col_left + 132, legend_y + 15, "warning")
-            text(col_left + 138, legend_y + 9, texts["pending"], anchor_value="w", size=9, role="muted")
+        rect(col_left, legend_y + 3, col_left + 12, legend_y + 15, "success")
+        text(col_left + 18, legend_y + 9, texts["completed"], anchor_value="w", size=9, role="muted")
+        rect(col_left + 120, legend_y + 3, col_left + 132, legend_y + 15, "warning")
+        text(col_left + 138, legend_y + 9, texts["pending"], anchor_value="w", size=9, role="muted")
 
     # ----- Weekly completions (right column, or left in Arabic) -----
     chart_top = charts_top + title_height
-    baseline = height - 34
-    if weeks and baseline - chart_top >= 80:
+    baseline = chart_top + WEEK_CHART_HEIGHT
+    weeks_bottom = baseline + 30
+    if weeks:
         biggest = max([count for _start, count in weeks] + [1])
         slot = (week_right - week_left) / len(weeks)
         bar_width = slot * 0.55
@@ -148,7 +150,8 @@ def layout_statistics(width, height, *, percent, completed, total, streak, subje
                      size=9, bold=True, role="body")
             text(x + bar_width / 2, baseline + 12, week_start.strftime("%d/%m"), anchor_value="n",
                  size=8, role="muted")
-    return ops
+    content_height = max(MIN_CONTENT_HEIGHT, int(max(subjects_bottom, weeks_bottom)) + 20)
+    return ops, content_height
 
 
 def text_box(op):

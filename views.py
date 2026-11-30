@@ -261,16 +261,28 @@ class StatisticsView(ttk.Frame):
     def __init__(self, parent, manager):
         super().__init__(parent)
         self.manager = manager
+        # The chart is drawn at its full height; a scrollbar shows the parts that do not fit
         self.canvas = tk.Canvas(self, bg=CARD, highlightthickness=0)
-        self.canvas.pack(fill="both", expand=True, padx=16, pady=12)
+        self.scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.scrollbar.set)
+        scrollbar_side = "left" if i18n.is_rtl() else "right"
+        self.scrollbar.pack(side=scrollbar_side, fill="y", padx=(0, 4) if scrollbar_side == "right" else (4, 0),
+                            pady=12)
+        self.canvas.pack(side="left" if scrollbar_side == "right" else "right", fill="both",
+                         expand=True, padx=(16, 0) if scrollbar_side == "right" else (0, 16), pady=12)
         self.canvas.bind("<Configure>", lambda event: self.refresh())
+        # Mouse wheel scrolls while the pointer is over the statistics
+        self.canvas.bind("<Enter>", lambda event: self.canvas.bind_all("<MouseWheel>", self._on_wheel))
+        self.canvas.bind("<Leave>", lambda event: self.canvas.unbind_all("<MouseWheel>"))
+
+    def _on_wheel(self, event):
+        self.canvas.yview_scroll(int(-event.delta / 120), "units")
 
     def refresh(self):
         """Redraw all charts for the current size of the window."""
         canvas = self.canvas
         canvas.delete("all")
         width = max(canvas.winfo_width(), 500)
-        height = max(canvas.winfo_height(), 300)
         today = date.today()
         tasks = self.manager.tasks
         total = len(tasks)
@@ -289,10 +301,11 @@ class StatisticsView(ttk.Frame):
             "completed": t("status_Completed"),
             "pending": t("status_Pending"),
         }
-        ops = layout_statistics(
-            width, height, percent=self.manager.completion_percentage(), completed=completed,
+        ops, content_height = layout_statistics(
+            width, percent=self.manager.completion_percentage(), completed=completed,
             total=total, streak=self.manager.current_streak(today), subjects=subjects,
             weeks=self.manager.weekly_completions(today, weeks=8), rtl=i18n.is_rtl(), texts=texts)
+        canvas.configure(scrollregion=(0, 0, width, content_height))
         for op in ops:
             colour = self.ROLE_COLOURS.get(op["role"], TEXT)
             if op["kind"] == "text":

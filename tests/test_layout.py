@@ -15,10 +15,9 @@ sys.path.insert(0, PROJECT_FOLDER)
 
 import calendar_nav  # noqa: E402
 import i18n  # noqa: E402
-from stats_layout import layout_statistics, text_box  # noqa: E402
+from stats_layout import MIN_CONTENT_HEIGHT, layout_statistics, text_box  # noqa: E402
 
 WIDTHS = [500, 640, 800, 940, 1120, 1400]
-HEIGHTS = [300, 360, 420, 600, 720, 900]
 
 
 def texts_for(language):
@@ -63,24 +62,40 @@ class StatisticsLayoutTests(unittest.TestCase):
         for name, subjects, weeks, percent, streak in scenarios():
             total = sum(done + pending for _n, done, pending in subjects)
             for width in WIDTHS:
-                for height in HEIGHTS:
-                    ops = layout_statistics(width, height, percent=percent,
-                                            completed=round(total * percent / 100), total=total,
-                                            streak=streak, subjects=subjects, weeks=weeks,
-                                            rtl=rtl, texts=texts)
-                    label = f"{language} rtl={rtl} {name} {width}x{height}"
-                    boxes = []
-                    for op in ops:
-                        if op["kind"] != "text":
-                            continue
-                        box = text_box(op)
-                        self.assertGreaterEqual(box[0], -1, f"{label}: {op['text']} starts off-screen")
-                        self.assertLessEqual(box[2], width + 1, f"{label}: {op['text']} off the right edge")
-                        self.assertLessEqual(box[3], height + 1, f"{label}: {op['text']} below the window")
-                        boxes.append((box, op["text"]))
-                    for (box_a, text_a), (box_b, text_b) in combinations(boxes, 2):
-                        self.assertFalse(overlaps(box_a, box_b),
-                                         f"{label}: '{text_a}' overlaps '{text_b}'")
+                ops, content_height = layout_statistics(
+                    width, percent=percent, completed=round(total * percent / 100), total=total,
+                    streak=streak, subjects=subjects, weeks=weeks, rtl=rtl, texts=texts)
+                label = f"{language} rtl={rtl} {name} {width}"
+                boxes = []
+                for op in ops:
+                    if op["kind"] != "text":
+                        continue
+                    box = text_box(op)
+                    self.assertGreaterEqual(box[0], -1, f"{label}: {op['text']} starts off-screen")
+                    self.assertLessEqual(box[2], width + 1, f"{label}: {op['text']} off the right edge")
+                    self.assertLessEqual(box[3], content_height, f"{label}: {op['text']} below the content")
+                    boxes.append((box, op["text"]))
+                for (box_a, text_a), (box_b, text_b) in combinations(boxes, 2):
+                    self.assertFalse(overlaps(box_a, box_b),
+                                     f"{label}: '{text_a}' overlaps '{text_b}'")
+
+    def test_every_subject_is_drawn(self):
+        texts = texts_for("en")
+        subjects = [(f"Subject {i}", i, 1) for i in range(1, 16)]   # more than eight
+        ops, _height = layout_statistics(900, percent=10, completed=1, total=10, streak=0,
+                                         subjects=subjects, weeks=[], rtl=False, texts=texts)
+        labels = [op["text"] for op in ops if op["kind"] == "text" and op["text"].startswith("Subject")]
+        self.assertEqual(len(labels), 15)
+
+    def test_content_height_is_at_least_the_minimum_and_grows_with_subjects(self):
+        texts = texts_for("en")
+        _ops, short = layout_statistics(900, percent=0, completed=0, total=1, streak=0,
+                                        subjects=[("a", 0, 1)], weeks=[], rtl=False, texts=texts)
+        _ops, tall = layout_statistics(900, percent=0, completed=0, total=1, streak=0,
+                                       subjects=[(f"s{i}", 0, 1) for i in range(40)], weeks=[],
+                                       rtl=False, texts=texts)
+        self.assertEqual(short, MIN_CONTENT_HEIGHT)
+        self.assertGreater(tall, short)
 
     def test_english_layout_has_no_overlaps(self):
         self.check("en", rtl=False)
@@ -90,8 +105,8 @@ class StatisticsLayoutTests(unittest.TestCase):
 
     def test_arabic_progress_grows_from_the_right(self):
         texts = texts_for("ar")
-        ops = layout_statistics(1000, 700, percent=50, completed=1, total=2, streak=0,
-                                subjects=[("x", 1, 1)], weeks=[], rtl=True, texts=texts)
+        ops, _height = layout_statistics(1000, percent=50, completed=1, total=2, streak=0,
+                                         subjects=[("x", 1, 1)], weeks=[], rtl=True, texts=texts)
         fills = [op for op in ops if op["kind"] == "rect" and op["role"] == "progress"]
         self.assertEqual(len(fills), 1)
         # Mirrored: the filled part ends at the left of the window and starts further right
@@ -100,8 +115,8 @@ class StatisticsLayoutTests(unittest.TestCase):
 
     def test_streak_text_is_above_the_charts(self):
         texts = texts_for("ar")
-        ops = layout_statistics(1000, 700, percent=10, completed=1, total=10, streak=3,
-                                subjects=[("x", 1, 0)], weeks=[], rtl=True, texts=texts)
+        ops, _height = layout_statistics(1000, percent=10, completed=1, total=10, streak=3,
+                                         subjects=[("x", 1, 0)], weeks=[], rtl=True, texts=texts)
         streak_op = next(op for op in ops if op["kind"] == "text" and op["text"] == texts["streak"])
         subject_title = next(op for op in ops if op["kind"] == "text" and op["text"] == texts["by_subject"])
         self.assertLess(text_box(streak_op)[3], text_box(subject_title)[1] - 10)

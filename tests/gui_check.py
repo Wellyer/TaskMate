@@ -170,6 +170,20 @@ def main_check():
         app.notebook.select(app.stats_view)
         root.update()
         screenshot(root, "11-statistics-arabic-small-window")
+        # The chart is taller than this window, so the view must scroll to reach the bottom
+        canvas = app.stats_view.canvas
+        first, last = canvas.yview()
+        if last - first < 1.0:
+            canvas.yview_moveto(1.0)
+            root.update()
+            moved_first, _moved_last = canvas.yview()
+            assert moved_first > first, "statistics view did not scroll to the bottom"
+            screenshot(root, "11b-statistics-arabic-small-window-scrolled-bottom")
+            print("statistics at 940x600: scrolled to the bottom and back")
+            canvas.yview_moveto(0.0)
+            root.update()
+        else:
+            print("statistics at 940x600 fit without scrolling")
         root.geometry("1400x900")
         root.update()
         screenshot(root, "12-statistics-arabic-large-window")
