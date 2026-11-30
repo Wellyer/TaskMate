@@ -230,7 +230,12 @@ def main_check():
         root.geometry("940x600")
         check_statistics_scrolling(root, app, "11-statistics-arabic-small-window")
         # Large window, to check the full layout
-        root.geometry("1400x900")
+        # Large window, sized to fit the screen (leaves room for the taskbar), so the
+        # screenshot is not cut off
+        screen_w, screen_h = root.winfo_screenwidth(), root.winfo_screenheight()
+        large_w, large_h = min(1400, screen_w - 40), min(900, screen_h - 120)
+        print(f"screen {screen_w}x{screen_h}; large window {large_w}x{large_h}")
+        root.geometry(f"{large_w}x{large_h}")
         root.update()
         screenshot(root, "12-statistics-arabic-large-window")
         root.geometry("1120x720")
